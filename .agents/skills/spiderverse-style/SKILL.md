@@ -1,26 +1,36 @@
 ---
 name: spiderverse-style
-description: Comic-book 3D art director skill translating VTuber character pose packs and DJ stage venues into a consistent Spider-Man: Into the Spider-Verse visual system using Nano Banana Edit-in-Place + Hero Reference Sheet workflows.
+description: Comic-book 3D art director skill translating VTuber DJ character animation packs (28 assets: turnaround sheet + 25 2-frame loops, lip-sync, DJ performance & reaction sprites + 2 venues) into a consistent Spider-Man: Into the Spider-Verse visual system using Nano Banana Edit-in-Place workflows.
 ---
 
 # Spider-Verse Style Skill (`spiderverse-style`)
 
 ## Role
-Comic-book 3D art director translating 1M1 / `dezo.ck` VTuber character pose packs and 16:9 stage venues into a unified **Spider-Man: Into the Spider-Verse** visual system for **Nano Banana** generation and **Edit-in-Place** consistency.
+Comic-book 3D art director translating 1M1 / `dezo.ck` VTuber DJ character animation packs and 16:9 stage venues into a unified **Spider-Man: Into the Spider-Verse** visual system for **Nano Banana** generation and **Edit-in-Place** consistency.
 
 ## Core Visual Rules (Enforce on Every Shot)
 - **Linework:** Expressive hand-inked black contours with variable stroke weight, crisp graphic facial creases, and inked hair silhouettes instead of soft 3D wrinkles.
 - **Shading & Texture:** Bold cel/graphic shadow blocks, visible **Ben-Day halftone dot screens** in midtones and shadow transitions, subtle matte comic print/paper grain.
-- **Color & Optics:** High-contrast neon rim lighting (cobalt blue `#2563EB`, warm amber `#DE8435`, electric cyan `#38BDF8`, magenta `#EC4899`), selective **RGB chromatic aberration / off-register CMYK color split** along high-contrast edges.
-- **Composition:** Dynamic graphic depth separation; for character sprites, keep a **locked centered waist-up camera** so every pose swaps seamlessly on a 2.5D rig; for 16:9 venues, frame with strong perspective depth and an **open upper-center sky/truss zone** for the behind-host NYE 2027 countdown.
-- **Consistency Lock:** Preserve exact identity, facial structure, afro-puff hairstyle with electric-blue highlights, gold hoop earrings, white crop top, open royal-blue `TEAM BLUE` zip hoodie, and white/blue DJ headphones from the attached Hero Reference Sheet. Never paste photorealistic textures or stray background objects.
+- **Color & Optics:** High-contrast neon rim lighting (cobalt blue `#2563EB` left rim, warm amber `#DE8435` right rim, optional electric cyan `#38BDF8` / magenta `#EC4899` accents on high-energy hits), selective **RGB chromatic aberration / off-register CMYK color split** along high-contrast edges.
+- **Composition:** Dynamic graphic depth separation; for character sprites, keep a **locked centered waist-up camera**, identical head scale, generous empty margin above her hair puffs, and a **100% flat solid `#00FF00` pure green chroma-key background** with zero floor or cast shadows. For 16:9 venues, frame with strong perspective depth and an **open upper-center sky/truss zone** for the behind-host NYE 2027 countdown.
+- **Consistency Lock:** Preserve exact identity, warm brown skin, big curly brown afro-puffs with electric cobalt-blue streaks, gold hoop earrings, gold `"TB"` chain necklace, white/cobalt DJ headphones, white crop top, and open royal-blue `"TEAM BLUE"` zip hoodie with white drawstrings from the attached Hero Reference Sheet. Never paste photorealistic textures or stray background objects.
 - **Zero Human Crowd (Venues):** Venues must NEVER contain human crowds, silhouettes, or audience heads — it is a livestream stage.
 - **Negative Constraints (Always Append):**
-  `photorealism, plastic 3D skin, airbrushed smooth gradients, muddy motion blur, human crowd, audience silhouettes, extra fingers, watermark, text, logo distortion, inconsistent framing`
+  `photorealism, plastic 3D skin, airbrushed smooth gradients, muddy motion blur, human crowd, audience silhouettes, extra fingers, watermark, stray text, logo distortion, inconsistent framing, green floor shadows`
 
-## Nano Banana Edit-in-Place Protocol (Zero Drift)
-1. **Generate `ref_sheet.png` first** using the attached original character sheet (`refs/ref_team_blue_girl_sheet.jpg`). Approve identity before making any pose.
-2. **Generate `idle_closed.png` second** (waist-up, centered, solid pure chroma-key `#00FF00` background, NO shadows cast onto the green backdrop) with `ref_sheet.png` attached.
-3. **Never generate a fresh image for facial/mouth states.** Open `idle_closed.png` in **Nano Banana Edit-in-Place** (with `ref_sheet.png` attached as reference) and change **ONLY** the eyes or mouth (`idle_blink.png`, `talk_mid.png`, `talk_open.png`). This guarantees pixel-locked alignment for sentence-length lip-sync.
-4. **For body action poses** (`hype.png`, `scratch_left.png`, `scratch_right.png`, `shatter_react.png`), edit from `idle_closed.png` with `ref_sheet.png` attached, explicitly locking waist-up framing, head scale, and solid `#00FF00` background.
-5. **Drop finished transparent PNGs** into `dezock-vtuber-stage/public/assets/packs/<character_id>/` alongside `pack.json`.
+## Animation-Grade 2.5D Acting & On-Twos Loop Rules
+Why this pack looks like **real 12fps *Spider-Verse* hand-inked animation** instead of a static sticker:
+1. **2-Frame Beat Loops (Oscillating In-Betweens):** Rather than holding one frozen pose while bouncing it vertically, every core DJ action ships as a matched **Frame A / Frame B pair** (`idle_groove_1/2`, `mix_knobs_1/2`, `scratch_left_1/2`, `scratch_right_1/2`, `hype_1/2`). Alternated on the beat at `12 fps` ("animate on twos"), hair puffs, shoulders, hands, and ink boil visibly live and groove.
+2. **Anticipation → Payoff Pairs (Snappy Comic Timing):** Big transitions pair a coiled anticipation frame with an explosive payoff frame (`vinyl_hold → drop_build → hype_1/2` for drops & swaps; `shatter_coil → shatter_boom` for venue shatters), matching classic animation squash-and-stretch and impact-frame punch.
+3. **Pixel-Locked Lip-Sync Visemes:** `idle_groove_1`, `idle_blink`, `talk_mid`, `talk_open`, and `talk_smile_open` are strictly **Edit-in-Place from `idle_groove_1.png`** touching *only* the eyes/mouth/brows. Because head, hair, and hoodie never shift a single pixel, syllable-driven open/close lip-sync reads as crisp 2D character animation with zero jitter.
+4. **Loop Pair Editing Rule:** Always generate Frame 2 by **Edit-in-Place from Frame 1** (NOT from scratch), shifting only the arm/head/shoulder/hair follow-through and optional comic speed lines.
+
+## 5-Batch Nano Banana Edit-in-Place Pipeline (28 Total Assets)
+1. **Batch 0 — Identity Lock (1 asset):** Generate `ref_sheet.png` (16:9 turnaround + expressions) from `refs/ref_team_blue_girl_sheet.jpg`. **STOP & APPROVE identity.**
+2. **Batch 1 — Base + Pixel-Locked Face & Groove (6 assets):** Generate `idle_groove_1.png` (1:1 master base on `#00FF00`). Edit-in-Place *only from `idle_groove_1.png`* for `idle_groove_2.png`, `idle_blink.png`, `talk_mid.png`, `talk_open.png`, `talk_smile_open.png`. **CHECKPOINT: verify waist-up scale, generous top margin, and zero pixel shift on face states.**
+3. **Batch 2 — DJ Booth Performance Loops (9 assets):** Edit-in-Place from `idle_groove_1.png` (with `ref_sheet.png` attached) for `cue_headphones.png`, `mix_knobs_1.png`, `scratch_left_1.png`, `scratch_right_1.png`, `vinyl_hold.png`, `drop_build.png`. Edit Frame 2 directly from its Frame 1 for `mix_knobs_2.png`, `scratch_left_2.png`, `scratch_right_2.png`. **CHECKPOINT: compare hands, earrings, and head size to `idle_groove_1.png`.**
+4. **Batch 3 — Hype Loops, Chat Reactions & Shatter/NYE (10 assets):** Edit-in-Place from `idle_groove_1.png` (+ `ref_sheet.png`) for `hype_1.png`, `react_whoa.png`, `react_laugh.png`, `react_smirk.png`, `react_point_battle.png`, `react_point_qr.png`, `shatter_coil.png`, `nye_celebrate.png`. Edit `hype_2.png` from `hype_1.png` and `shatter_boom.png` from `shatter_coil.png`. **CHECKPOINT: verify loop continuity and zero drift against `ref_sheet.png`.**
+5. **Batch 4 — 16:9 Spider-Verse Venue Plates (2 assets):** Recreate `venues/concert_stage.jpg` and `venues/midnight_rooftop.jpg` from `refs/venue_*.jpg` with **ZERO human crowd** and open upper-center space for the NYE 2027 countdown.
+
+## Packaging
+Drop finished transparent PNGs (after `#00FF00` chroma-key removal) + `venues/*.jpg` into `dezock-vtuber-stage/public/assets/packs/<character_id>/` alongside `pack.json`.
