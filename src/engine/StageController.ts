@@ -79,7 +79,6 @@ export class StageController {
           ? 'concert_stage'
           : 'split_flap_terminal';
     const urlClip = qp.get('clip') as DjClipId | null;
-    void this.audio.loadSfxManifest();
     this.playlist = await this.audio.loadPlaylist();
     this.cursor = 0;
     const first = this.playlist[0];
@@ -186,7 +185,7 @@ export class StageController {
         await this.tryStartAudio();
         break;
       case 'playSfx':
-        this.audio.playSfx(cmd.sfx);
+        // STRICT Twitch audio rule: only Character Voice + Music go to master output (SFX disabled).
         break;
     }
     this.broadcast(true);
@@ -198,9 +197,6 @@ export class StageController {
     if (clip === 'IDLE_GROOVE') {
       this.store.set({ actionClip: null });
       return;
-    }
-    if ((clip === 'SCRATCH_LEFT' || clip === 'SCRATCH_RIGHT') && this.audio.running) {
-      this.audio.playSfx('record_scratch', 0.65);
     }
     const meta = DJ_CLIP_BY_ID[clip];
     const dur = durationOverrideMs ?? meta?.durationMs ?? null;
@@ -220,19 +216,17 @@ export class StageController {
     if (cur.sceneTransition) return;
     window.clearTimeout(this.shatterTimer);
     const id = this.idSeq++;
-    this.audio.playSfx('transition_sweep', 0.85);
     this.triggerClip('SHATTER_REACT', 1950);
     this.store.set({
       sceneTransition: { id, from: cur.venue, to: next, startedAt: Date.now() },
     });
     // Swap the underlying backdrop right at the midpoint behind the incoming shards
     window.setTimeout(() => {
-      this.audio.playSfx('drop_impact', 0.9);
       this.store.set({ venue: next });
     }, 1020);
-    // Hype pop right as the new room locks in with impact shake
+    // Hype body-pose burst right as the new room locks in (static mask never changes expression)
     window.setTimeout(() => {
-      this.flashExpression('hype', 2800);
+      if (this.store.get().host !== 'team_blue_girl') this.flashExpression('hype', 2800);
     }, 1580);
     this.shatterTimer = window.setTimeout(() => {
       this.store.set({ sceneTransition: null });
@@ -324,17 +318,13 @@ export class StageController {
         ? `The crowd has spoken. Up next: ${track.title} by ${track.artist}. 5 times power, locked in.`
         : `Rolling into ${track.title} by ${track.artist}.`;
     void this.say(intro, 'hype', true);
-    const prevSfx = s.nowPlaying?.track.transitionSfx;
-    const bridgeOutSfx = prevSfx === 'transition_sweep' ? 'transition_sweep' : 'vinyl_brake';
-    this.audio.beginBridgeOut(1.5, bridgeOutSfx);
+    this.audio.beginBridgeOut(1.5, 'none');
     const swap = this.stage
       ? this.stage.triggerVinylSwap(track, source, {
           onOldLifted: () => {
-            this.audio.playSfx('riser', 0.85);
+            /* Strictly Music + Character Voice only on Twitch */
           },
           onNeedleDrop: () => {
-            this.audio.playSfx('drop_impact', 0.92);
-            if (source === '1m1_5x_winner') this.audio.playSfx('crowd_swell', 0.65);
             this.store.set({ nowPlaying: { track, source, startedAt: Date.now() } });
             void this.audio
               .playTrack(track, { transition: 'bridge', autoSfx: false })
@@ -342,10 +332,7 @@ export class StageController {
           },
         })
       : Promise.resolve().then(async () => {
-          this.audio.playSfx('riser', 0.85);
           await new Promise<void>((r) => window.setTimeout(r, 950));
-          this.audio.playSfx('drop_impact', 0.92);
-          if (source === '1m1_5x_winner') this.audio.playSfx('crowd_swell', 0.65);
           this.store.set({ nowPlaying: { track, source, startedAt: Date.now() } });
           await this.audio.playTrack(track, { transition: 'bridge', autoSfx: false });
           this.store.set({ audioMode: this.audio.mode, audioRunning: this.audio.running });
@@ -406,13 +393,9 @@ export class StageController {
   private runBeat(b: NyeBeat) {
     if (b.camera) this.setCamera(b.camera);
     if (b.burst) {
-      this.audio.playSfx('drop_impact', 1.0);
-      this.audio.playSfx('crowd_swell', 0.95);
       this.store.set({ midnightAt: Date.now() });
       this.triggerClip('NYE_CELEBRATE', 18000);
       this.stage?.triggerMidnightBurst();
-    } else if (b.at <= 15 && b.at > 0) {
-      this.audio.playSfx('countdown_braam', 0.82);
     }
     void this.say(b.text, b.mood, true);
   }

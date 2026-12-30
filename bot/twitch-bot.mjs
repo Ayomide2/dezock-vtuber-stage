@@ -2,8 +2,8 @@ import WebSocket from 'node:ws';
 import http from 'node:http';
 import https from 'node:https';
 
-const TWITCH_CHANNEL = process.env.TWITCH_CHANNEL || 'dezock';
-const TWITCH_BOT_USERNAME = process.env.TWITCH_BOT_USERNAME || 'dezock_bot';
+const TWITCH_CHANNEL = process.env.TWITCH_CHANNEL || 'dezo_ck_';
+const TWITCH_BOT_USERNAME = process.env.TWITCH_BOT_USERNAME || 'dezo_ck_bot';
 const TWITCH_OAUTH_TOKEN = process.env.TWITCH_OAUTH_TOKEN || 'oauth:anonymous';
 const M1_API_BASE = process.env.M1_API_BASE || 'https://1m1stories.com';
 const M1_MCP_TOKEN = process.env.M1_MCP_TOKEN || '';

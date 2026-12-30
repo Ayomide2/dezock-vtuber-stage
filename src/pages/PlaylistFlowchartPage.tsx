@@ -1,80 +1,99 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Track } from '../engine/types';
 
+interface SpineRef {
+  source?: 'mina_playgrnd_spine' | 'extended_nye_arc';
+  chapterId?: string;
+  videoTimestamp?: string;
+  verifiedMinaRef?: string;
+  genreTag?: string;
+}
+
+interface VoteBranch {
+  id: 'A' | 'B';
+  title: string;
+  artist: string;
+  label?: string;
+  bpm?: number;
+  camelotKey?: string;
+  genre?: string;
+  genreTag?: string;
+  clearance?: string;
+  whyItFits?: string;
+}
+
+interface MinaChapter {
+  id: string;
+  title: string;
+  videoTimestamp: string;
+  genreTag: string;
+  spineRole?: string;
+}
+
 interface RawTransition {
   from?: string;
   to?: string;
-  fromTitle?: string;
-  toTitle?: string;
   bpmDelta?: number;
   camelotMove?: string;
   note?: string;
   bridgeNote?: string;
   technique?: string;
-  sfx?: string;
-  transitionSfx?: string;
   phaseChange?: boolean;
 }
 
 interface RawNode extends Track {
   index?: number;
   stage?: string;
+  genreTag?: string;
   durationSec?: number;
   role?: string;
   technique?: string;
   isMidnightDrop?: boolean;
+  unlockAtIso?: string;
+  slotTimeEst?: string;
+  spineRef?: SpineRef;
+  voteBranches?: VoteBranch[];
 }
 
 interface RawPhase {
   id?: string;
-  key?: string;
-  phase?: string;
   order?: number;
   name?: string;
   shortName?: string;
   title?: string;
-  label?: string;
   stage?: string;
+  timeWindowEst?: string;
+  unlockStartIso?: string;
+  unlockEndIso?: string;
   bpmRange?: string | [number, number];
   actualBpmRange?: string;
-  timeWindowEst?: string;
-  timeWindow?: string;
-  window?: string;
-  slot?: string;
-  camelotArc?: string;
   energyRange?: string;
-  vibe?: string;
-  description?: string;
+  camelotArc?: string;
   goal?: string;
   trackIds?: string[];
-  tracks?: Array<RawNode | string>;
-  transitionToNext?: string | { note?: string; sfx?: string; technique?: string };
-  bridgeOut?: string | { note?: string; sfx?: string; technique?: string };
+  minaChapters?: string[];
 }
 
 interface RawFlowchart {
   version?: string;
   title?: string;
   subtitle?: string;
-  description?: string;
-  inspiration?: string;
-  reference?: string;
-  noShuffle?: boolean;
-  compliance?: {
-    twitchDjProgramRule?: string;
-    harmonicRule?: string;
-    maxTracksPerArtist?: number;
-  };
+  audioPolicy?: string;
+  audioPolicyNote?: string;
+  twitchChannel?: string;
+  twitchUrl?: string;
+  votingUrl?: string;
+  launchStartIso?: string;
+  launchStartEst?: string;
+  nyeTargetIso?: string;
+  nyeTargetEst?: string;
+  minaSpineChapters?: MinaChapter[];
   phases?: RawPhase[];
   nodes?: RawNode[];
   transitions?: RawTransition[];
-  edges?: RawTransition[];
-  bridges?: RawTransition[];
 }
 
 interface RawPlaylist {
-  version?: string;
-  description?: string;
   tracks?: RawNode[];
 }
 
@@ -82,7 +101,6 @@ interface FlowTrack extends RawNode {
   order: number;
   resolvedBridge?: string;
   resolvedTechnique?: string;
-  resolvedSfx?: string;
   resolvedCamelotMove?: string;
   resolvedBpmDelta?: number;
 }
@@ -95,270 +113,51 @@ interface FlowPhase {
   timeWindow?: string;
   camelotArc?: string;
   vibe: string;
-  accent: 'amber' | 'cyan' | 'rose' | 'violet';
+  accent: 'amber' | 'cyan' | 'rose' | 'violet' | 'emerald';
   tracks: FlowTrack[];
-  exitBridge?: string;
 }
 
-const DEFAULT_PHASES: Array<{
-  id: string;
-  aliases: string[];
-  title: string;
-  bpmRange: string;
-  vibe: string;
-  accent: FlowPhase['accent'];
-}> = [
-  {
-    id: 'warmup',
-    aliases: ['warmup', 'warm-up', 'warm_up', 'phase1', 'phase_1', '1'],
-    title: 'Phase 1 · Warm-Up & 2026 Throwbacks',
-    bpmRange: '94–106 BPM',
-    vibe: 'R&B, Afrobeats & laid-back pocket grooves setting the winter terminal mood',
-    accent: 'amber',
-  },
-  {
-    id: 'buildup',
-    aliases: ['buildup', 'build-up', 'build_up', 'lockin', 'lock-in', 'lock_in', 'phase2', 'phase_2', '2'],
-    title: 'Phase 2 · Lock-In Groove',
-    bpmRange: '108–116 BPM',
-    vibe: 'Amapiano log drums, bouncy groove-house & crowd head-nod momentum',
-    accent: 'cyan',
-  },
-  {
-    id: 'peak',
-    aliases: ['peak', 'midnight', 'countdown', 'peak_midnight', 'phase3', 'phase_3', '3'],
-    title: 'Phase 3 · Peak & Midnight Countdown',
-    bpmRange: '118–126 BPM',
-    vibe: 'High-energy Afro-House, Groove House & 00:00 NYE 2027 drop anthems',
-    accent: 'rose',
-  },
-  {
-    id: 'afterhours',
-    aliases: ['afterhours', 'after-hours', 'after_hours', 'landing', 'outro', 'phase4', 'phase_4', '4'],
-    title: 'Phase 4 · After-Hours 2027 Landing',
-    bpmRange: '102–115 BPM',
-    vibe: 'Velvet deep house, golden-hour R&B & smooth 2027 post-midnight glide',
-    accent: 'violet',
-  },
-];
+const ACCENTS: FlowPhase['accent'][] = ['amber', 'cyan', 'rose', 'violet', 'emerald'];
 
-function formatBpmRange(val: RawPhase['bpmRange'], actual: string | undefined, tracks: Track[]): string {
-  if (typeof val === 'string' && val.trim()) return val.includes('BPM') ? val.trim() : `${val.trim()} BPM`;
-  if (Array.isArray(val) && val.length >= 2) return `${val[0]}–${val[1]} BPM`;
-  if (actual && actual.trim()) return actual.includes('BPM') ? actual.trim() : `${actual.trim()} BPM`;
-  const bpms = tracks.map((t) => t.bpm).filter((b): b is number => typeof b === 'number' && b > 0);
-  if (bpms.length === 0) return 'Live Tempo';
-  const min = Math.min(...bpms);
-  const max = Math.max(...bpms);
-  return min === max ? `${Math.round(min)} BPM` : `${Math.round(min)}–${Math.round(max)} BPM`;
-}
-
-function normalizePhaseId(raw?: string): string {
-  const s = (raw ?? '').toLowerCase().trim();
-  for (const def of DEFAULT_PHASES) {
-    if (def.aliases.some((a) => s === a || s.includes(a))) return def.id;
-  }
-  return s || 'warmup';
-}
-
-function formatExitBridge(raw?: RawPhase['transitionToNext']): string | undefined {
-  if (!raw) return undefined;
-  if (typeof raw === 'string') return raw;
-  return [raw.technique, raw.note, raw.sfx ? `SFX: ${raw.sfx}` : null].filter(Boolean).join(' · ') || undefined;
-}
-
-function formatDuration(sec?: number): string | null {
-  if (typeof sec !== 'number' || !Number.isFinite(sec) || sec <= 0) return null;
-  const m = Math.floor(sec / 60);
-  const s = Math.round(sec % 60);
-  return `${m}:${String(s).padStart(2, '0')}`;
-}
-
-function parseCamelot(key?: string): { num: number; mode: 'A' | 'B' } | null {
-  if (!key) return null;
-  const m = key.trim().toUpperCase().match(/^(\d{1,2})([AB])$/);
-  if (!m) return null;
-  const num = Number(m[1]);
-  if (num < 1 || num > 12) return null;
-  return { num, mode: m[2] as 'A' | 'B' };
-}
-
-function camelotCompatibility(k1?: string, k2?: string): { label: string; harmonic: boolean } | null {
-  const a = parseCamelot(k1);
-  const b = parseCamelot(k2);
-  if (!a || !b) return null;
-  if (a.num === b.num && a.mode === b.mode) return { label: 'Exact Key', harmonic: true };
-  if (a.num === b.num && a.mode !== b.mode) return { label: 'Relative A↔B', harmonic: true };
-  const diff = Math.min((b.num - a.num + 12) % 12, (a.num - b.num + 12) % 12);
-  if (a.mode === b.mode && diff === 1) return { label: 'Harmonic ±1', harmonic: true };
-  if (a.mode === b.mode && diff === 2) return { label: 'Boost ±2', harmonic: true };
-  return { label: `${k1} → ${k2}`, harmonic: false };
-}
-
-function clearanceMeta(clearance?: string): {
-  kind: 'twitch' | 'verify' | 'epidemic' | 'other';
-  badge: string;
-  detail: string;
-} {
+function clearanceMeta(clearance?: string): { kind: 'twitch' | 'verify' | 'other'; badge: string; detail: string } {
   const c = (clearance ?? '').toLowerCase();
   if (c === 'twitch_dj_catalog' || c.includes('twitch_dj')) {
-    return { kind: 'twitch', badge: '✓ TWITCH DJ CLEARED', detail: 'Major/Indie Twitch DJ Program label (live-only, mute VOD)' };
+    return { kind: 'twitch', badge: '✓ TWITCH DJ CLEARED', detail: 'Twitch DJ Program label (live stream only, mute VOD)' };
   }
   if (c === 'verify_twitch_catalog' || c.includes('verify')) {
-    return { kind: 'verify', badge: '⚠ VERIFY CATALOG', detail: 'Verify track in Twitch DJ Catalog before stream' };
+    return { kind: 'verify', badge: '⚠ VERIFY CATALOG', detail: 'Confirm track in Twitch DJ Catalog before stream' };
   }
-  if (c === 'epidemic') {
-    return { kind: 'epidemic', badge: '✓ EPIDEMIC CLEARED', detail: 'Cleared under Epidemic Sound license' };
-  }
-  return { kind: 'other', badge: (clearance || 'CURATED').toUpperCase(), detail: 'Verify label clearance' };
+  return { kind: 'other', badge: (clearance || 'CURATED').toUpperCase(), detail: 'Verify clearance' };
 }
 
-function normalizeFlowchart(fc: RawFlowchart | null, pl: RawPlaylist | null): {
-  title: string;
-  subtitle: string;
-  phases: FlowPhase[];
-  allTracks: FlowTrack[];
-  usingFlowchartJson: boolean;
-  complianceRule?: string;
-} {
-  const playlistTracks = Array.isArray(pl?.tracks) ? pl!.tracks : [];
-  const fcNodes = Array.isArray(fc?.nodes) ? fc!.nodes : [];
-  const byId = new Map<string, RawNode>();
-  for (const t of playlistTracks) {
-    if (t?.id) byId.set(t.id, t);
+function formatGenreLabel(tag?: string): string {
+  switch ((tag ?? '').toLowerCase()) {
+    case 'amapiano':
+      return 'Amapiano';
+    case 'afrobeats':
+      return 'Afrobeats';
+    case 'afrohouse':
+      return 'Afro-House';
+    case 'rnb':
+      return 'R&B';
+    case 'hiphop':
+      return 'Hip-Hop';
+    default:
+      return tag || 'Open-Format';
   }
-  for (const n of fcNodes) {
-    if (n?.id) {
-      const base = byId.get(n.id);
-      byId.set(n.id, base ? { ...base, ...n } : n);
-    }
+}
+
+function formatCountdownShort(ms: number): string {
+  if (ms <= 0) return 'now';
+  const totalSec = Math.floor(ms / 1000);
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  if (h >= 24) {
+    const d = Math.floor(h / 24);
+    return `${d}d ${h % 24}h`;
   }
-
-  const transitionByFrom = new Map<string, RawTransition>();
-  const rawEdges = fc?.transitions ?? fc?.edges ?? fc?.bridges ?? [];
-  for (const e of rawEdges) {
-    if (e?.from) transitionByFrom.set(e.from, e);
-  }
-
-  const accents: FlowPhase['accent'][] = ['amber', 'cyan', 'rose', 'violet'];
-  let globalOrder = 1;
-  const phases: FlowPhase[] = [];
-
-  if (fc?.phases && fc.phases.length > 0) {
-    fc.phases.forEach((rp, idx) => {
-      const pid = rp.id || rp.key || rp.phase || `phase-${idx + 1}`;
-      const normId = normalizePhaseId(pid);
-      const def = DEFAULT_PHASES.find((d) => d.id === normId) ?? DEFAULT_PHASES[idx % DEFAULT_PHASES.length];
-
-      let resolvedTracks: RawNode[] = [];
-      if (Array.isArray(rp.trackIds) && rp.trackIds.length > 0) {
-        resolvedTracks = rp.trackIds.map((id) => byId.get(id)).filter((x): x is RawNode => Boolean(x));
-      } else if (Array.isArray(rp.tracks) && rp.tracks.length > 0) {
-        resolvedTracks = rp.tracks
-          .map((item) => {
-            if (typeof item === 'string') return byId.get(item);
-            if (item && typeof item === 'object') {
-              const base = item.id ? byId.get(item.id) : undefined;
-              return base ? { ...base, ...item } : item;
-            }
-            return undefined;
-          })
-          .filter((x): x is RawNode => Boolean(x));
-      } else {
-        const pool = fcNodes.length > 0 ? fcNodes : playlistTracks;
-        resolvedTracks = pool.filter((t) => normalizePhaseId(t.phase ?? String(t.energy ?? '')) === normId);
-      }
-
-      const flowTracks: FlowTrack[] = resolvedTracks.map((t) => {
-        const edge = transitionByFrom.get(t.id);
-        const edgeNote = edge?.bridgeNote ?? edge?.note;
-        const edgeSfx = edge?.transitionSfx ?? edge?.sfx;
-        return {
-          ...t,
-          order: t.index ?? globalOrder++,
-          resolvedBridge: edgeNote || t.bridgeNote,
-          resolvedTechnique: edge?.technique || t.technique,
-          resolvedSfx: edgeSfx || (t.transitionSfx as string | undefined),
-          resolvedCamelotMove: edge?.camelotMove,
-          resolvedBpmDelta: edge?.bpmDelta,
-        };
-      });
-
-      // Extract phase-exit bridge from the last track's outgoing transition if phaseChange is true
-      let exitBridge = formatExitBridge(rp.transitionToNext ?? rp.bridgeOut);
-      if (!exitBridge && flowTracks.length > 0) {
-        const lastTrack = flowTracks[flowTracks.length - 1];
-        const outEdge = transitionByFrom.get(lastTrack.id);
-        if (outEdge && (outEdge.phaseChange || outEdge.to)) {
-          const parts = [
-            outEdge.toTitle ? `Into "${outEdge.toTitle}"` : null,
-            outEdge.technique,
-            outEdge.camelotMove,
-            outEdge.sfx ? `SFX: ${outEdge.sfx}` : null,
-            outEdge.bridgeNote ?? outEdge.note,
-          ].filter(Boolean);
-          if (parts.length > 0) exitBridge = parts.join(' · ');
-        }
-      }
-
-      phases.push({
-        id: pid,
-        index: rp.order ?? idx + 1,
-        title: rp.title || rp.name || rp.label || def.title,
-        bpmRange: formatBpmRange(rp.bpmRange, rp.actualBpmRange, resolvedTracks),
-        timeWindow: rp.timeWindowEst || rp.timeWindow || rp.window || rp.slot,
-        camelotArc: rp.camelotArc,
-        vibe: rp.vibe || rp.goal || rp.description || def.vibe,
-        accent: accents[idx % accents.length],
-        tracks: flowTracks,
-        exitBridge,
-      });
-    });
-  } else {
-    // Graceful fallback directly from playlist.json
-    const buckets = new Map<string, RawNode[]>();
-    for (const def of DEFAULT_PHASES) buckets.set(def.id, []);
-    for (const t of playlistTracks) {
-      const pid = normalizePhaseId(t.phase ?? String(t.energy ?? ''));
-      const list = buckets.get(pid) ?? buckets.get('warmup')!;
-      list.push(t);
-    }
-
-    DEFAULT_PHASES.forEach((def, idx) => {
-      const list = buckets.get(def.id) ?? [];
-      if (list.length === 0) return;
-      const flowTracks: FlowTrack[] = list.map((t) => ({
-        ...t,
-        order: globalOrder++,
-        resolvedBridge: t.bridgeNote,
-        resolvedSfx: t.transitionSfx as string | undefined,
-      }));
-      phases.push({
-        id: def.id,
-        index: idx + 1,
-        title: def.title,
-        bpmRange: formatBpmRange(undefined, undefined, list),
-        vibe: def.vibe,
-        accent: def.accent,
-        tracks: flowTracks,
-      });
-    });
-  }
-
-  const allTracks = phases.flatMap((p) => p.tracks);
-  return {
-    title: fc?.title || 'NYE 2027 DJ Set Flowchart',
-    subtitle:
-      fc?.subtitle ||
-      fc?.description ||
-      fc?.inspiration ||
-      pl?.description ||
-      '4-Phase Harmonic Energy Progression · Departing 2026 → Arriving 2027',
-    phases,
-    allTracks,
-    usingFlowchartJson: Boolean(fc?.phases && fc.phases.length > 0),
-    complianceRule: fc?.compliance?.twitchDjProgramRule,
-  };
+  if (h > 0) return `${h}h ${m}m`;
+  return `${Math.max(1, m)}m`;
 }
 
 function BpmArcChart({ tracks }: { tracks: FlowTrack[] }) {
@@ -384,7 +183,7 @@ function BpmArcChart({ tracks }: { tracks: FlowTrack[] }) {
   return (
     <div className="pf-arc-card">
       <div className="pf-arc-head">
-        <span>BPM &amp; ENERGY TRAJECTORY (NO SHUFFLE)</span>
+        <span>MINA SPINE · BPM &amp; ENERGY PROGRESSION</span>
         <small>
           {Math.round(minBpm + 4)} BPM → Peak {Math.round(maxBpm - 4)} BPM
         </small>
@@ -393,9 +192,9 @@ function BpmArcChart({ tracks }: { tracks: FlowTrack[] }) {
         <defs>
           <linearGradient id="pfArcStroke" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0%" stopColor="#F5C469" />
-            <stop offset="35%" stopColor="#38BDF8" />
-            <stop offset="70%" stopColor="#FF4D6D" />
-            <stop offset="100%" stopColor="#A970FF" />
+            <stop offset="30%" stopColor="#38BDF8" />
+            <stop offset="65%" stopColor="#FF4D6D" />
+            <stop offset="100%" stopColor="#34D399" />
           </linearGradient>
           <linearGradient id="pfArcFill" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="rgba(245, 196, 105, 0.28)" />
@@ -414,7 +213,7 @@ function BpmArcChart({ tracks }: { tracks: FlowTrack[] }) {
               stroke={c.track.isMidnightDrop ? '#FFF7E0' : '#F5C469'}
               strokeWidth={c.track.isMidnightDrop ? 2.2 : 1.7}
             />
-            <title>{`#${c.track.order} ${c.track.title} — ${c.track.bpm} BPM${c.track.camelotKey ? ` (${c.track.camelotKey})` : ''}`}</title>
+            <title>{`#${c.track.order} ${c.track.title} — ${c.track.bpm} BPM (${c.track.slotTimeEst ?? ''})`}</title>
           </g>
         ))}
       </svg>
@@ -422,14 +221,22 @@ function BpmArcChart({ tracks }: { tracks: FlowTrack[] }) {
   );
 }
 
-/** `/playlist` — Human-readable NYE 2027 DJ Set Flowchart with phases, BPM/Camelot flow, bridges & clearance badges. */
+/** `/playlist` — Time-Unlocking NYE 2027 DJ Flowchart built on the MINA Playgrnd Spine with 2-Option 5× Vote Branches. */
 export function PlaylistFlowchartPage() {
   const [playlist, setPlaylist] = useState<RawPlaylist | null>(null);
   const [flowchart, setFlowchart] = useState<RawFlowchart | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activePhase, setActivePhase] = useState<string>('all');
-  const [clearanceFilter, setClearanceFilter] = useState<'all' | 'twitch' | 'verify' | 'epidemic'>('all');
+  const [clearanceFilter, setClearanceFilter] = useState<'all' | 'twitch' | 'verify'>('all');
+  const [hostPreview, setHostPreview] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  // Refresh unlock state every 15 seconds so slots open live as time hits each mark
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 15_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -460,18 +267,85 @@ export function PlaylistFlowchartPage() {
     };
   }, []);
 
-  const data = useMemo(() => normalizeFlowchart(flowchart, playlist), [flowchart, playlist]);
+  const data = useMemo(() => {
+    const byId = new Map<string, RawNode>();
+    for (const t of playlist?.tracks ?? []) if (t?.id) byId.set(t.id, t);
+    for (const n of flowchart?.nodes ?? []) {
+      if (n?.id) {
+        const base = byId.get(n.id);
+        byId.set(n.id, base ? { ...base, ...n } : n);
+      }
+    }
+
+    const edgeByFrom = new Map<string, RawTransition>();
+    for (const e of flowchart?.transitions ?? []) {
+      if (e?.from) edgeByFrom.set(e.from, e);
+    }
+
+    const phases: FlowPhase[] = (flowchart?.phases ?? []).map((rp, idx) => {
+      const tracks: FlowTrack[] = (rp.trackIds ?? [])
+        .map((id) => byId.get(id))
+        .filter((x): x is RawNode => Boolean(x))
+        .map((t, i) => {
+          const edge = edgeByFrom.get(t.id);
+          return {
+            ...t,
+            order: t.index ?? i + 1,
+            resolvedBridge: edge?.bridgeNote ?? edge?.note ?? t.bridgeNote,
+            resolvedTechnique: edge?.technique ?? t.technique,
+            resolvedCamelotMove: edge?.camelotMove,
+            resolvedBpmDelta: edge?.bpmDelta,
+          };
+        });
+      const bpmRange =
+        typeof rp.bpmRange === 'string'
+          ? rp.bpmRange
+          : Array.isArray(rp.bpmRange)
+            ? `${rp.bpmRange[0]}–${rp.bpmRange[1]} BPM`
+            : rp.actualBpmRange || 'Live Tempo';
+      return {
+        id: rp.id || `phase-${idx + 1}`,
+        index: rp.order ?? idx + 1,
+        title: rp.name || rp.title || `Phase ${idx + 1}`,
+        bpmRange: bpmRange.includes('BPM') ? bpmRange : `${bpmRange} BPM`,
+        timeWindow: rp.timeWindowEst,
+        camelotArc: rp.camelotArc,
+        vibe: rp.goal || '',
+        accent: ACCENTS[idx % ACCENTS.length],
+        tracks,
+      };
+    });
+
+    const allTracks = phases.flatMap((p) => p.tracks);
+    return {
+      title: flowchart?.title || 'dezo_ck_ · NYE 2027 Time-Unlocking Flowchart',
+      subtitle:
+        flowchart?.subtitle ||
+        'MINA Playgrnd Series Audio Spine → 2-Option 5× Vote Branches → 5:00 PM EST Live Launch to NYE 2027 Midnight',
+      twitchUrl: flowchart?.twitchUrl || 'https://www.twitch.tv/dezo_ck_',
+      votingUrl: flowchart?.votingUrl || 'https://1m1stories.com/c/dezock',
+      launchStartEst: flowchart?.launchStartEst || 'Dec 30, 2026 · 5:00 PM EST',
+      phases,
+      allTracks,
+    };
+  }, [flowchart, playlist]);
 
   const stats = useMemo(() => {
     const bpms = data.allTracks.map((t) => t.bpm).filter((b): b is number => typeof b === 'number' && b > 0);
     let twitchCount = 0;
     let verifyCount = 0;
-    let epidemicCount = 0;
+    let unlockedCount = 0;
+    let activeSlotId: string | null = null;
+
     for (const t of data.allTracks) {
       const k = clearanceMeta(t.clearance).kind;
       if (k === 'twitch') twitchCount++;
       else if (k === 'verify') verifyCount++;
-      else if (k === 'epidemic') epidemicCount++;
+      const unlockMs = t.unlockAtIso ? Date.parse(t.unlockAtIso) : 0;
+      if (!unlockMs || nowMs >= unlockMs) {
+        unlockedCount++;
+        activeSlotId = t.id;
+      }
     }
     return {
       total: data.allTracks.length,
@@ -479,9 +353,10 @@ export function PlaylistFlowchartPage() {
       maxBpm: bpms.length ? Math.round(Math.max(...bpms)) : 0,
       twitchCount,
       verifyCount,
-      epidemicCount,
+      unlockedCount,
+      activeSlotId,
     };
-  }, [data.allTracks]);
+  }, [data.allTracks, nowMs]);
 
   const visiblePhases = useMemo(() => {
     return data.phases
@@ -500,40 +375,45 @@ export function PlaylistFlowchartPage() {
       <header className="pf-header">
         <div className="pf-brand">
           <div className="pf-eyebrow">
-            <span className="pf-flap-tag">DEPARTING 2026</span>
+            <span className="pf-flap-tag">5:00 PM EST LAUNCH</span>
             <span className="pf-arrow">→</span>
-            <span className="pf-flap-tag is-gold">ARRIVING 2027</span>
+            <span className="pf-flap-tag is-gold">NYE 2027 MIDNIGHT</span>
             <span className="pf-sep">•</span>
-            <span>DEZO.CK · 1M1 LIVE STAGE</span>
+            <span>DEZO_CK_ · VOICE + MUSIC ONLY</span>
           </div>
           <h1>{data.title}</h1>
           <p>{data.subtitle}</p>
         </div>
         <nav className="pf-nav" aria-label="Stage navigation">
           <a className="pf-btn pf-btn-primary" href="/">
-            ▶ Live Stage
-          </a>
-          <a className="pf-btn" href="/?obs=1">
-            OBS Clean
+            Live Stage ↗
           </a>
           <a className="pf-btn" href="/control">
-            Control Deck
+            Producer Deck
+          </a>
+          <a className="pf-btn" href={data.votingUrl} target="_blank" rel="noreferrer">
+            5× Vote Page ↗
+          </a>
+          <a className="pf-btn" href={data.twitchUrl} target="_blank" rel="noreferrer">
+            Twitch @dezo_ck_ ↗
           </a>
         </nav>
       </header>
 
       {loading ? (
-        <div className="pf-state-card">Loading NYE 2027 DJ Set Flowchart…</div>
+        <div className="pf-state-card">Loading MINA-spine time-unlocking NYE 2027 flowchart…</div>
       ) : error ? (
         <div className="pf-state-card is-error">{error}</div>
       ) : (
         <>
           <section className="pf-overview">
             <div className="pf-kpis">
-              <div className="pf-kpi">
-                <small>TOTAL TRACKS</small>
-                <strong>{stats.total}</strong>
-                <span>{data.phases.length} Energy Phases</span>
+              <div className="pf-kpi is-emerald">
+                <small>LIVE UNLOCKED</small>
+                <strong>
+                  {stats.unlockedCount}/{stats.total}
+                </strong>
+                <span>{data.launchStartEst}</span>
               </div>
               <div className="pf-kpi">
                 <small>TEMPO ARC</small>
@@ -542,21 +422,21 @@ export function PlaylistFlowchartPage() {
                 </strong>
                 <span>BPM Progression</span>
               </div>
-              <div className="pf-kpi is-emerald">
-                <small>TWITCH DJ CATALOG</small>
+              <div className="pf-kpi">
+                <small>TWITCH DJ CLEARED</small>
                 <strong>{stats.twitchCount}</strong>
-                <span>Major / Indie Cleared</span>
+                <span>Major / Indie Labels</span>
               </div>
               <div className="pf-kpi is-amber">
-                <small>{stats.verifyCount > 0 ? 'VERIFY CATALOG' : 'EPIDEMIC / ALT'}</small>
-                <strong>{stats.verifyCount > 0 ? stats.verifyCount : stats.epidemicCount}</strong>
-                <span>{stats.verifyCount > 0 ? 'Verify Pre-Stream' : 'Royalty-Free Cleared'}</span>
+                <small>VERIFY CATALOG</small>
+                <strong>{stats.verifyCount}</strong>
+                <span>Confirm Pre-Stream</span>
               </div>
             </div>
             <BpmArcChart tracks={data.allTracks} />
           </section>
 
-          {/* Horizontal Phase Flow Ribbon */}
+          {/* Phase Ribbon */}
           <section className="pf-ribbon" aria-label="Set phase flow">
             <button
               type="button"
@@ -565,9 +445,9 @@ export function PlaylistFlowchartPage() {
             >
               <small>ALL PHASES</small>
               <strong>Full Night Arc ({stats.total})</strong>
-              <span>No-shuffle harmonic sequence</span>
+              <span>MINA Spine → A/B Vote Branches</span>
             </button>
-            {data.phases.map((phase, idx) => (
+            {data.phases.map((phase) => (
               <div key={phase.id} className="pf-ribbon-step">
                 <span className="pf-ribbon-arrow" aria-hidden>
                   →
@@ -582,15 +462,14 @@ export function PlaylistFlowchartPage() {
                   </small>
                   <strong>{phase.title.replace(/^Phase \d+\s*[·:\-–]\s*/i, '')}</strong>
                   <span>
-                    {phase.tracks.length} tracks
-                    {phase.timeWindow ? ` · ${phase.timeWindow}` : idx === 2 ? ' · ★ 00:00' : ''}
+                    {phase.tracks.length} slots{phase.timeWindow ? ` · ${phase.timeWindow}` : ''}
                   </span>
                 </button>
               </div>
             ))}
           </section>
 
-          {/* Clearance Filter Bar */}
+          {/* Filter + Host Preview Toolbar */}
           <div className="pf-toolbar">
             <div className="pf-filters" role="group" aria-label="Filter by clearance">
               <button
@@ -598,7 +477,7 @@ export function PlaylistFlowchartPage() {
                 className={clearanceFilter === 'all' ? 'is-active' : ''}
                 onClick={() => setClearanceFilter('all')}
               >
-                All Tracks ({stats.total})
+                All Slots ({stats.total})
               </button>
               <button
                 type="button"
@@ -616,23 +495,19 @@ export function PlaylistFlowchartPage() {
                   ⚠ Verify Catalog ({stats.verifyCount})
                 </button>
               )}
-              {stats.epidemicCount > 0 && (
-                <button
-                  type="button"
-                  className={clearanceFilter === 'epidemic' ? 'is-active' : ''}
-                  onClick={() => setClearanceFilter('epidemic')}
-                >
-                  ✓ Epidemic ({stats.epidemicCount})
-                </button>
-              )}
             </div>
-            <span className="pf-source-tag">
-              Source: {data.usingFlowchartJson ? 'playlist_flowchart.json + playlist.json' : 'playlist.json'}
-            </span>
+
+            <button
+              type="button"
+              className={`pf-preview-toggle ${hostPreview ? 'is-active' : ''}`}
+              onClick={() => setHostPreview((v) => !v)}
+            >
+              {hostPreview ? 'Host Preview ON (Showing Locked)' : 'Host Preview: Reveal Locked Slots'}
+            </button>
           </div>
 
-          {/* 4-Phase Visual Track Flowchart Columns */}
-          <main className={`pf-lanes ${visiblePhases.length === 1 ? 'is-single' : ''}`}>
+          {/* Time-Unlocking Spine + 2-Option Branching Flowchart */}
+          <main className={`pf-lanes pf-lanes-timeline ${visiblePhases.length === 1 ? 'is-single' : ''}`}>
             {visiblePhases.map((phase) => (
               <section key={phase.id} className={`pf-lane accent-${phase.accent}`}>
                 <header className="pf-lane-head">
@@ -652,102 +527,131 @@ export function PlaylistFlowchartPage() {
                 <ol className="pf-track-flow">
                   {phase.tracks.map((track, idx) => {
                     const next = phase.tracks[idx + 1];
-                    const bpmDelta =
-                      typeof track.resolvedBpmDelta === 'number'
-                        ? Math.round(track.resolvedBpmDelta)
-                        : next && typeof track.bpm === 'number' && typeof next.bpm === 'number'
-                          ? Math.round(next.bpm - track.bpm)
-                          : null;
-                    const keyFlow = next ? camelotCompatibility(track.camelotKey, next.camelotKey) : null;
+                    const unlockMs = track.unlockAtIso ? Date.parse(track.unlockAtIso) : 0;
+                    const isUnlocked = !unlockMs || nowMs >= unlockMs;
+                    const isCurrent = track.id === stats.activeSlotId && isUnlocked;
+                    const canShow = isUnlocked || hostPreview;
                     const clr = clearanceMeta(track.clearance);
-                    const dur = formatDuration(track.durationSec);
+                    const spine = track.spineRef;
 
                     return (
                       <li key={track.id} className="pf-node-wrap">
-                        <article className={`pf-node ${track.isMidnightDrop ? 'is-midnight' : ''}`}>
+                        <article
+                          className={`pf-node ${track.isMidnightDrop ? 'is-midnight' : ''} ${isCurrent ? 'is-live-slot' : ''} ${!canShow ? 'is-locked' : ''}`}
+                        >
                           <div className="pf-node-top">
                             <span className="pf-seq">
-                              #{String(track.order).padStart(2, '0')}
-                              {dur ? ` · ${dur}` : ''}
+                              #{String(track.order).padStart(2, '0')} · {track.slotTimeEst || 'Scheduled'}
                             </span>
-                            <div className="pf-metrics">
-                              {track.isMidnightDrop && <span className="pf-pill pf-midnight-pill">★ 00:00 DROP</span>}
-                              {track.bpm ? <span className="pf-pill pf-bpm">{Math.round(track.bpm)} BPM</span> : null}
-                              {track.camelotKey ? (
-                                <span className="pf-pill pf-key">{track.camelotKey.toUpperCase()}</span>
-                              ) : null}
+                            <span className={`pf-unlock-badge ${isUnlocked ? 'is-open' : 'is-locked'}`}>
+                              {isCurrent
+                                ? '● LIVE NOW'
+                                : isUnlocked
+                                  ? 'UNLOCKED'
+                                  : `LOCKED · in ${formatCountdownShort(unlockMs - nowMs)}`}
+                            </span>
+                          </div>
+
+                          {/* MINA Spine Anchor Pill */}
+                          <div className="pf-spine-anchor">
+                            <span className="pf-spine-tag">
+                              {spine?.source === 'mina_playgrnd_spine' ? 'MINA SPINE' : 'EXTENDED NYE ARC'}
+                              {spine?.videoTimestamp ? ` · ${spine.videoTimestamp}` : ''}
+                            </span>
+                            <span className="pf-genre-chip">{formatGenreLabel(spine?.genreTag || track.genreTag || track.genre)}</span>
+                          </div>
+
+                          {canShow ? (
+                            <>
+                              <div className="pf-title-row">
+                                <div>
+                                  <h3 className="pf-track-title">{track.title}</h3>
+                                  <div className="pf-track-artist">
+                                    {track.artist}
+                                    {track.label ? <span className="pf-track-label"> · {track.label}</span> : null}
+                                  </div>
+                                </div>
+                                <div className="pf-metrics">
+                                  {track.bpm ? <span className="pf-pill pf-bpm">{Math.round(track.bpm)}</span> : null}
+                                  {track.camelotKey ? <span className="pf-pill pf-key">{track.camelotKey.toUpperCase()}</span> : null}
+                                </div>
+                              </div>
+
+                              <div className="pf-node-foot">
+                                <span className="pf-genre">{[track.genre, track.role].filter(Boolean).join(' · ')}</span>
+                                <span className={`pf-clearance is-${clr.kind}`} title={clr.detail}>
+                                  {clr.badge}
+                                </span>
+                              </div>
+
+                              {/* 2-Option 5x Vote Branch */}
+                              {track.voteBranches && track.voteBranches.length > 0 && (
+                                <div className="pf-branches">
+                                  <div className="pf-branches-label">5× VOTE BRANCH → NEXT SLOT</div>
+                                  <div className="pf-branches-grid">
+                                    {track.voteBranches.map((br) => (
+                                      <div key={br.id} className={`pf-branch is-${br.id.toLowerCase()}`}>
+                                        <span className="pf-branch-pill">{br.id}</span>
+                                        <div className="pf-branch-copy">
+                                          <strong>{br.title}</strong>
+                                          <small>
+                                            {br.artist}
+                                            {br.bpm ? ` · ${Math.round(br.bpm)} BPM` : ''}
+                                            {br.camelotKey ? ` · ${br.camelotKey}` : ''}
+                                          </small>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                            </>
+                          ) : (
+                            <div className="pf-locked-teaser">
+                              <span className="pf-locked-title">Unlocks at {track.slotTimeEst || 'scheduled time'}</span>
+                              <small>2-option 5× vote branch revealed live as the set reaches this slot.</small>
                             </div>
-                          </div>
-
-                          <h3 className="pf-track-title">{track.title}</h3>
-                          <div className="pf-track-artist">
-                            {track.artist}
-                            {track.label ? <span className="pf-track-label"> · {track.label}</span> : null}
-                          </div>
-
-                          <div className="pf-node-foot">
-                            <span className="pf-genre">
-                              {[track.genre, track.role].filter(Boolean).join(' · ')}
-                            </span>
-                            <span className={`pf-clearance is-${clr.kind}`} title={clr.detail}>
-                              {clr.badge}
-                            </span>
-                          </div>
+                          )}
                         </article>
 
                         {next && (
-                          <div className="pf-bridge" aria-label="Transition to next track">
+                          <div className="pf-bridge" aria-label="Musical transition to next slot">
                             <div className="pf-bridge-rail">
                               <span className="pf-bridge-arrow">↓</span>
-                              {bpmDelta !== null && (
+                              {typeof track.resolvedBpmDelta === 'number' && (
                                 <span className="pf-bridge-chip">
-                                  {bpmDelta === 0 ? '0 BPM' : `${bpmDelta > 0 ? '+' : ''}${bpmDelta} BPM`}
+                                  {track.resolvedBpmDelta === 0
+                                    ? '0 BPM'
+                                    : `${track.resolvedBpmDelta > 0 ? '+' : ''}${Math.round(track.resolvedBpmDelta)} BPM`}
                                 </span>
                               )}
-                              {track.resolvedCamelotMove ? (
+                              {track.resolvedCamelotMove && (
                                 <span className="pf-bridge-chip is-harmonic">{track.resolvedCamelotMove}</span>
-                              ) : keyFlow ? (
-                                <span className={`pf-bridge-chip ${keyFlow.harmonic ? 'is-harmonic' : ''}`}>
-                                  {track.camelotKey} → {next.camelotKey} ({keyFlow.label})
-                                </span>
-                              ) : null}
-                              {track.resolvedTechnique && (
-                                <span className="pf-bridge-chip">{track.resolvedTechnique}</span>
                               )}
-                              {track.resolvedSfx && (
-                                <span className="pf-bridge-chip is-sfx">SFX: {track.resolvedSfx}</span>
-                              )}
+                              {track.resolvedTechnique && <span className="pf-bridge-chip">{track.resolvedTechnique}</span>}
                             </div>
-                            {track.resolvedBridge && <p className="pf-bridge-note">{track.resolvedBridge}</p>}
+                            {canShow && track.resolvedBridge && <p className="pf-bridge-note">{track.resolvedBridge}</p>}
                           </div>
                         )}
                       </li>
                     );
                   })}
                 </ol>
-
-                {phase.exitBridge && (
-                  <footer className="pf-exit-bridge">
-                    <small>PHASE BRIDGE → NEXT PHASE</small>
-                    <p>{phase.exitBridge}</p>
-                  </footer>
-                )}
               </section>
             ))}
           </main>
 
           <footer className="pf-footer">
             <div>
-              <strong>Twitch DJ Program Clearance Guide:</strong>{' '}
-              <span className="pf-clearance is-twitch">✓ TWITCH DJ CLEARED</span> tracks are released via participating
-              major/indie distributors (UMG, WMG, Sony, EMPIRE — live stream only, mute VOD track).{' '}
-              <span className="pf-clearance is-verify">⚠ VERIFY CATALOG</span> flags tracks to confirm in the Twitch DJ
-              Catalog before going live.
-              {data.complianceRule ? ` ${data.complianceRule}` : ''}
+              <strong>Audio Rule:</strong> Only <strong>Music</strong> + <strong>Character Voice (Jen · Fish Audio)</strong> are sent to{' '}
+              <a href={data.twitchUrl} target="_blank" rel="noreferrer" style={{ color: '#f7c971' }}>
+                twitch.tv/dezo_ck_
+              </a>
+              . Slots unlock automatically every 15s against real clock time.
             </div>
             <div className="pf-footer-links">
-              <a href="/">← Back to Live Stage</a>
-              <a href="/control">Open Control Deck →</a>
+              <a href="/">← Live Stage</a>
+              <a href="/control">Producer Deck →</a>
             </div>
           </footer>
         </>

@@ -4,14 +4,15 @@ import type { HostId, Mood, SfxKind, Track } from './types';
 /**
  * AudioVoiceEngine
  * ----------------
+ * Strict Twitch broadcast audio rule: ONLY Character Voice (Fish Audio · Jen) + Music are sent to
+ * the master output. Zero SFX playback, zero risers, horns, scratches, or noise beds.
+ *
  * 1. Dual-deck DJ mixer (Deck A / Deck B + procedural demo groove) with per-deck BiquadFilter
- *    sweeps and equal-power crossfades, supporting R2/HTTPS streams, Epidemic previews, and local
+ *    blends and equal-power crossfades, supporting R2/HTTPS streams, Epidemic previews, and local
  *    `/tracks/*.mp3`.
- * 2. DJ Transition SFX engine: loads `/sfx/manifest.json` buffers with crisp procedural Web Audio
- *    synth fallbacks (`riser`, `vinyl_brake`, `drop_impact`, `transition_sweep`, `crowd_swell`).
- * 3. Voice fallback chain: 1m1stories.com Fish Audio (Jen Voice ID) proxy -> `VITE_FISH_AUDIO_URL`
+ * 2. Voice fallback chain: 1m1stories.com Fish Audio (Jen Voice ID) proxy -> `VITE_FISH_AUDIO_URL`
  *    -> `VITE_EPIDEMIC_VOICE_URL` -> browser Web Speech API. All drive `voice` / `isSpeaking`
- *    through `voiceAnalyser` and smoothly duck the music bus.
+ *    through `voiceAnalyser` and smoothly duck the music bus while Jen speaks.
  */
 
 export interface AudioLevels {
@@ -32,7 +33,7 @@ export type AudioMode = 'idle' | 'file' | 'demo';
 export interface PlayTrackOptions {
   transition?: 'bridge' | 'cut';
   crossfadeSec?: number;
-  /** Set to false when caller already orchestrated SFX (e.g. vinyl swap ritual). */
+  /** Deprecated: SFX are permanently disabled to enforce voice + music only on Twitch. */
   autoSfx?: boolean;
 }
 
@@ -45,9 +46,6 @@ const env = import.meta.env as unknown as Env;
 
 const EXTRA_SFX_KINDS = ['record_scratch', 'countdown_braam', 'air_horn'] as const;
 export type AnySfxKind = SfxKind | (typeof EXTRA_SFX_KINDS)[number];
-const SFX_KINDS: readonly SfxKind[] = ['riser', 'vinyl_brake', 'drop_impact', 'transition_sweep', 'crowd_swell'];
-const ALL_SFX_KINDS: readonly AnySfxKind[] = [...SFX_KINDS, ...EXTRA_SFX_KINDS];
-const isAnySfxKind = (v: unknown): v is AnySfxKind => typeof v === 'string' && (ALL_SFX_KINDS as readonly string[]).includes(v);
 const isHttpUrl = (v?: string): boolean => !!v && /^https?:\/\//i.test(v);
 
 export const FALLBACK_PLAYLIST: Track[] = [
@@ -101,7 +99,6 @@ export class AudioVoiceEngine {
   private musicBus!: GainNode;
   private musicGain!: GainNode;
   private voiceGain!: GainNode;
-  private sfxGain!: GainNode;
   private demoBus!: GainNode;
   private demoFilter!: BiquadFilterNode;
   private demoFade!: GainNode;
@@ -115,12 +112,6 @@ export class AudioVoiceEngine {
   private activeDeck: 0 | 1 = 0;
   private voiceEl: HTMLAudioElement;
   private noiseBuf: AudioBuffer | null = null;
-
-  private sfxUrls = new Map<AnySfxKind, string>();
-  private sfxRaw = new Map<AnySfxKind, ArrayBuffer>();
-  private sfxBuffers = new Map<AnySfxKind, AudioBuffer>();
-  private sfxManifestPromise: Promise<void> | null = null;
-  private sfxDecodeStarted = false;
 
   private bassAvg = 0;
   private lastBeat = 0;
@@ -190,8 +181,6 @@ export class AudioVoiceEngine {
     } catch {
       /* gesture required */
     }
-    void this.loadSfxManifest();
-    this.decodeCachedSfx();
     this.modeListeners.forEach((l) => l());
     return this.running;
   }
@@ -213,9 +202,6 @@ export class AudioVoiceEngine {
 
     this.voiceGain = ctx.createGain();
     this.voiceGain.gain.value = 1;
-
-    this.sfxGain = ctx.createGain();
-    this.sfxGain.gain.value = 0.88;
 
     this.demoBus = ctx.createGain();
     this.demoBus.gain.value = 0.55;
@@ -256,10 +242,7 @@ export class AudioVoiceEngine {
     // Music bus -> voice-ducked musicGain -> master
     this.musicBus.connect(this.musicGain).connect(this.master);
 
-    // SFX bus -> master (bypasses music fade & voice ducking so risers/drops stay crisp)
-    this.sfxGain.connect(this.master);
-
-    // Voice bus -> master + voiceAnalyser
+    // Voice bus -> master + voiceAnalyser (STRICT: only Music + Character Voice reach master)
     const voiceSrc = ctx.createMediaElementSource(this.voiceEl);
     voiceSrc.connect(this.voiceGain);
     voiceSrc.connect(this.voiceAnalyser);
@@ -268,354 +251,23 @@ export class AudioVoiceEngine {
     this.master.connect(this.analyser);
     this.analyser.connect(ctx.destination);
 
-    // Reusable 2-second white-noise buffer for hats/claps/risers/sweeps
+    // Reusable 2-second white-noise buffer for procedural demo groove percussion only
     const len = ctx.sampleRate * 2;
     this.noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = this.noiseBuf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-
-    this.decodeCachedSfx();
   }
 
-  // ───────────────────────────── SFX manifest & synth ─────────────────────────────
+  // ───────────────────────────── SFX (disabled for Twitch) ─────────────────────────────
 
-  private normalizeSfxPath(path: string): string {
-    if (isHttpUrl(path) || path.startsWith('/')) return path;
-    return `/sfx/${path.replace(/^\.?\//, '')}`;
-  }
-
-  /**
-   * Load DJ transition SFX paths from `/sfx/manifest.json` and prefetch their audio buffers.
-   * Missing files are harmless: `playSfx` seamlessly falls back to procedural Web Audio synthesis.
-   */
+  /** No-op: Twitch output is strictly Character Voice + Music only (no SFX loaded). */
   async loadSfxManifest(): Promise<void> {
-    if (this.sfxManifestPromise) return this.sfxManifestPromise;
-    this.sfxManifestPromise = (async () => {
-      try {
-        const res = await fetch('/sfx/manifest.json', { cache: 'no-store' });
-        if (!res.ok) return;
-        const json = (await res.json()) as unknown;
-        const register = (key: unknown, val: unknown) => {
-          if (!isAnySfxKind(key)) return;
-          if (typeof val === 'string' && val.trim()) {
-            this.sfxUrls.set(key, this.normalizeSfxPath(val.trim()));
-          } else if (val && typeof val === 'object') {
-            const obj = val as Record<string, unknown>;
-            const raw = obj.file ?? obj.url ?? obj.path ?? obj.src;
-            if (typeof raw === 'string' && raw.trim()) {
-              this.sfxUrls.set(key, this.normalizeSfxPath(raw.trim()));
-            }
-          }
-        };
-
-        if (Array.isArray(json)) {
-          for (const item of json) {
-            if (item && typeof item === 'object') {
-              const r = item as Record<string, unknown>;
-              register(r.id ?? r.kind ?? r.name, r.file ?? r.url ?? r.path ?? r.src);
-            }
-          }
-        } else if (json && typeof json === 'object') {
-          const root = json as Record<string, unknown>;
-          for (const group of [root.cues, root.files, root.sfx, root.assets, root.items]) {
-            if (Array.isArray(group)) {
-              for (const item of group) {
-                if (item && typeof item === 'object') {
-                  const r = item as Record<string, unknown>;
-                  register(r.id ?? r.kind ?? r.name, r.file ?? r.url ?? r.path ?? r.src);
-                }
-              }
-            } else if (group && typeof group === 'object') {
-              for (const [k, v] of Object.entries(group as Record<string, unknown>)) register(k, v);
-            }
-          }
-          // Also check top-level keys (flat manifest format: `{ riser: "/sfx/riser.mp3", ... }`)
-          for (const [k, v] of Object.entries(root)) register(k, v);
-        }
-
-        // Prefetch available SFX binaries in parallel
-        await Promise.all(
-          Array.from(this.sfxUrls.entries()).map(async ([kind, url]) => {
-            try {
-              const r = await fetch(url);
-              if (!r.ok) return;
-              const ct = r.headers.get('content-type') ?? '';
-              if (/html|text/i.test(ct)) return;
-              const ab = await r.arrayBuffer();
-              if (ab.byteLength > 256) this.sfxRaw.set(kind, ab);
-            } catch {
-              /* fallback synth will handle this kind */
-            }
-          }),
-        );
-        this.sfxDecodeStarted = false;
-        this.decodeCachedSfx();
-      } catch {
-        /* manifest absent — procedural synth fallbacks stay ready */
-      }
-    })();
-    return this.sfxManifestPromise;
+    return;
   }
 
-  private decodeCachedSfx() {
-    if (!this.ctx || this.sfxDecodeStarted || this.sfxRaw.size === 0) return;
-    this.sfxDecodeStarted = true;
-    const ctx = this.ctx;
-    for (const [kind, raw] of this.sfxRaw.entries()) {
-      if (this.sfxBuffers.has(kind)) continue;
-      // slice(0) because decodeAudioData detaches the ArrayBuffer
-      ctx.decodeAudioData(raw.slice(0))
-        .then((buf) => {
-          this.sfxBuffers.set(kind, buf);
-        })
-        .catch(() => {
-          /* keep procedural fallback */
-        });
-    }
-  }
-
-  /**
-   * Fire a DJ transition or hype SFX. Uses decoded `/sfx/*` AudioBuffer when loaded,
-   * otherwise synthesizes a punchy procedural Web Audio equivalent immediately.
-   */
-  playSfx(kind: AnySfxKind, volume = 0.85): void {
-    this.ensureContext();
-    const ctx = this.ctx;
-    if (!ctx) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => undefined);
-    }
-
-    const buf = this.sfxBuffers.get(kind);
-    if (buf) {
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      const g = ctx.createGain();
-      g.gain.value = Math.min(1.2, Math.max(0.05, volume));
-      src.connect(g).connect(this.sfxGain);
-      src.start();
-      return;
-    }
-
-    this.playSynthSfx(kind, Math.min(1.2, Math.max(0.05, volume)));
-  }
-
-  private playSynthSfx(kind: AnySfxKind, volume: number) {
-    const ctx = this.ctx;
-    if (!ctx || !this.noiseBuf) return;
-    const t = ctx.currentTime + 0.01;
-    const out = ctx.createGain();
-    out.gain.value = volume;
-    out.connect(this.sfxGain);
-
-    switch (kind) {
-      case 'riser': {
-        const dur = 1.85;
-        // Filtered noise climb
-        const nSrc = ctx.createBufferSource();
-        nSrc.buffer = this.noiseBuf;
-        nSrc.loop = true;
-        const bp = ctx.createBiquadFilter();
-        bp.type = 'bandpass';
-        bp.Q.value = 4.2;
-        bp.frequency.setValueAtTime(280, t);
-        bp.frequency.exponentialRampToValueAtTime(6400, t + dur);
-        const ng = ctx.createGain();
-        ng.gain.setValueAtTime(0.001, t);
-        ng.gain.exponentialRampToValueAtTime(0.36, t + dur - 0.08);
-        ng.gain.exponentialRampToValueAtTime(0.001, t + dur + 0.04);
-        nSrc.connect(bp).connect(ng).connect(out);
-        nSrc.start(t);
-        nSrc.stop(t + dur + 0.06);
-
-        // Upward pitch-sweeping synth shimmer
-        const osc = ctx.createOscillator();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(165, t);
-        osc.frequency.exponentialRampToValueAtTime(880, t + dur);
-        const lp = ctx.createBiquadFilter();
-        lp.type = 'lowpass';
-        lp.frequency.setValueAtTime(500, t);
-        lp.frequency.exponentialRampToValueAtTime(4800, t + dur);
-        const og = ctx.createGain();
-        og.gain.setValueAtTime(0.001, t);
-        og.gain.exponentialRampToValueAtTime(0.16, t + dur - 0.06);
-        og.gain.exponentialRampToValueAtTime(0.001, t + dur + 0.04);
-        osc.connect(lp).connect(og).connect(out);
-        osc.start(t);
-        osc.stop(t + dur + 0.06);
-        break;
-      }
-      case 'vinyl_brake': {
-        const dur = 0.72;
-        // Turntable platter spin-down resonance
-        const osc = ctx.createOscillator();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(290, t);
-        osc.frequency.exponentialRampToValueAtTime(30, t + dur);
-        const lp = ctx.createBiquadFilter();
-        lp.type = 'lowpass';
-        lp.Q.value = 3.5;
-        lp.frequency.setValueAtTime(2200, t);
-        lp.frequency.exponentialRampToValueAtTime(140, t + dur);
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(0.32, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        osc.connect(lp).connect(g).connect(out);
-        osc.start(t);
-        osc.stop(t + dur + 0.04);
-
-        // Subtle needle friction noise
-        const nSrc = ctx.createBufferSource();
-        nSrc.buffer = this.noiseBuf;
-        const bp = ctx.createBiquadFilter();
-        bp.type = 'bandpass';
-        bp.frequency.setValueAtTime(1800, t);
-        bp.frequency.exponentialRampToValueAtTime(260, t + dur);
-        bp.Q.value = 2.4;
-        const ng = ctx.createGain();
-        ng.gain.setValueAtTime(0.18, t);
-        ng.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        nSrc.connect(bp).connect(ng).connect(out);
-        nSrc.start(t);
-        nSrc.stop(t + dur + 0.04);
-        break;
-      }
-      case 'drop_impact': {
-        // Sub-bass 808 boom
-        const sub = ctx.createOscillator();
-        sub.type = 'sine';
-        sub.frequency.setValueAtTime(140, t);
-        sub.frequency.exponentialRampToValueAtTime(34, t + 0.62);
-        const sg = ctx.createGain();
-        sg.gain.setValueAtTime(0.85, t);
-        sg.gain.exponentialRampToValueAtTime(0.001, t + 0.78);
-        sub.connect(sg).connect(out);
-        sub.start(t);
-        sub.stop(t + 0.82);
-
-        // Punchy transient click + cinematic tail
-        const nSrc = ctx.createBufferSource();
-        nSrc.buffer = this.noiseBuf;
-        const lp = ctx.createBiquadFilter();
-        lp.type = 'lowpass';
-        lp.frequency.setValueAtTime(3800, t);
-        lp.frequency.exponentialRampToValueAtTime(180, t + 0.68);
-        const ng = ctx.createGain();
-        ng.gain.setValueAtTime(0.42, t);
-        ng.gain.exponentialRampToValueAtTime(0.001, t + 0.72);
-        nSrc.connect(lp).connect(ng).connect(out);
-        nSrc.start(t);
-        nSrc.stop(t + 0.75);
-        break;
-      }
-      case 'transition_sweep': {
-        const dur = 1.15;
-        const nSrc = ctx.createBufferSource();
-        nSrc.buffer = this.noiseBuf;
-        nSrc.loop = true;
-        const bp = ctx.createBiquadFilter();
-        bp.type = 'bandpass';
-        bp.Q.value = 3.2;
-        bp.frequency.setValueAtTime(380, t);
-        bp.frequency.exponentialRampToValueAtTime(3800, t + dur * 0.52);
-        bp.frequency.exponentialRampToValueAtTime(520, t + dur);
-        const ng = ctx.createGain();
-        ng.gain.setValueAtTime(0.001, t);
-        ng.gain.linearRampToValueAtTime(0.32, t + dur * 0.48);
-        ng.gain.exponentialRampToValueAtTime(0.001, t + dur);
-        nSrc.connect(bp).connect(ng).connect(out);
-        nSrc.start(t);
-        nSrc.stop(t + dur + 0.05);
-        break;
-      }
-      case 'crowd_swell': {
-        const dur = 1.8;
-        const freqs = [620, 1450, 2650];
-        for (const f0 of freqs) {
-          const nSrc = ctx.createBufferSource();
-          nSrc.buffer = this.noiseBuf;
-          nSrc.loop = true;
-          const bp = ctx.createBiquadFilter();
-          bp.type = 'bandpass';
-          bp.Q.value = 2.6;
-          bp.frequency.setValueAtTime(f0 * 0.88, t);
-          bp.frequency.linearRampToValueAtTime(f0 * 1.14, t + dur * 0.55);
-          bp.frequency.linearRampToValueAtTime(f0 * 0.94, t + dur);
-          const g = ctx.createGain();
-          g.gain.setValueAtTime(0.001, t);
-          g.gain.linearRampToValueAtTime(0.16, t + dur * 0.45);
-          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-          nSrc.connect(bp).connect(g).connect(out);
-          nSrc.start(t, Math.random() * 0.7);
-          nSrc.stop(t + dur + 0.05);
-        }
-        break;
-      }
-      case 'record_scratch': {
-        // Quick chirpy forward-back vinyl scratch synth fallback
-        const osc = ctx.createOscillator();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(190, t);
-        osc.frequency.exponentialRampToValueAtTime(620, t + 0.09);
-        osc.frequency.exponentialRampToValueAtTime(160, t + 0.21);
-        osc.frequency.exponentialRampToValueAtTime(540, t + 0.31);
-        const bp = ctx.createBiquadFilter();
-        bp.type = 'bandpass';
-        bp.frequency.value = 1400;
-        bp.Q.value = 2.8;
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(0.32, t);
-        g.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
-        osc.connect(bp).connect(g).connect(out);
-        osc.start(t);
-        osc.stop(t + 0.38);
-        break;
-      }
-      case 'countdown_braam': {
-        const dur = 1.9;
-        for (const det of [-8, 0, 8]) {
-          const osc = ctx.createOscillator();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(65, t);
-          osc.frequency.exponentialRampToValueAtTime(48, t + dur);
-          osc.detune.value = det;
-          const lp = ctx.createBiquadFilter();
-          lp.type = 'lowpass';
-          lp.frequency.setValueAtTime(950, t);
-          lp.frequency.exponentialRampToValueAtTime(220, t + dur);
-          const g = ctx.createGain();
-          g.gain.setValueAtTime(0.001, t);
-          g.gain.linearRampToValueAtTime(0.24, t + 0.14);
-          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-          osc.connect(lp).connect(g).connect(out);
-          osc.start(t);
-          osc.stop(t + dur + 0.05);
-        }
-        break;
-      }
-      case 'air_horn': {
-        const dur = 0.65;
-        for (const f of [466.16, 587.33, 698.46]) {
-          const osc = ctx.createOscillator();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(f * 0.96, t);
-          osc.frequency.linearRampToValueAtTime(f, t + 0.05);
-          const bp = ctx.createBiquadFilter();
-          bp.type = 'bandpass';
-          bp.frequency.value = 1400;
-          bp.Q.value = 1.6;
-          const g = ctx.createGain();
-          g.gain.setValueAtTime(0.001, t);
-          g.gain.linearRampToValueAtTime(0.18, t + 0.03);
-          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-          osc.connect(bp).connect(g).connect(out);
-          osc.start(t);
-          osc.stop(t + dur + 0.04);
-        }
-        break;
-      }
-    }
+  /** No-op: Twitch output is strictly Character Voice + Music only (no SFX played). */
+  playSfx(_kind: AnySfxKind, _volume = 0): void {
+    return;
   }
 
   // ───────────────────────────── playlist ─────────────────────────────
@@ -808,10 +460,10 @@ export class AudioVoiceEngine {
   }
 
   /**
-   * Begin a smooth DJ transition out of the current track: high-pass filter wash +
-   * equal-power fade-out + optional transition SFX (`vinyl_brake` or `transition_sweep`).
+   * Begin a smooth DJ transition out of the current track: gentle musical filter blend +
+   * equal-power fade-out (strictly music only — zero SFX).
    */
-  beginBridgeOut(seconds = 1.4, sfx: SfxKind | 'none' = 'vinyl_brake') {
+  beginBridgeOut(seconds = 1.4, _sfx: SfxKind | 'none' = 'none') {
     if (!this.ctx) return;
     this.bridgeActive = true;
     if (this.mode === 'file') {
@@ -819,14 +471,11 @@ export class AudioVoiceEngine {
     } else if (this.mode === 'demo') {
       this.sweepDemoOut(seconds);
     }
-    if (sfx !== 'none' && this.mode !== 'idle') {
-      this.playSfx(sfx, 0.78);
-    }
   }
 
-  /** Smoothly filter-sweep and fade the current music (used at the start of a vinyl swap). */
+  /** Smoothly filter-blend and fade the current music (used at the start of a vinyl swap). */
   fadeOut(seconds = 1.2) {
-    this.beginBridgeOut(seconds, 'vinyl_brake');
+    this.beginBridgeOut(seconds, 'none');
   }
 
   async playTrack(track: Track, opts: PlayTrackOptions = {}): Promise<AudioMode> {
@@ -838,15 +487,10 @@ export class AudioVoiceEngine {
     const nextIdx: 0 | 1 = this.activeDeck === 0 ? 1 : 0;
     const incomingDeck = this.decks[nextIdx];
 
-    // If switching tracks directly without a prior vinyl-swap bridgeOut, run an automatic DJ crossfade + SFX
+    // If switching tracks directly without a prior vinyl-swap bridgeOut, run a smooth equal-power crossfade
     if (wasPlaying && !this.bridgeActive && opts.transition !== 'cut') {
       if (this.mode === 'file') this.sweepDeckOut(outgoingDeck, crossfadeSec);
       else if (this.mode === 'demo') this.sweepDemoOut(crossfadeSec);
-      if (opts.autoSfx !== false) {
-        const preferred = isAnySfxKind(track.transitionSfx) ? track.transitionSfx : 'transition_sweep';
-        this.playSfx(preferred, 0.72);
-        window.setTimeout(() => this.playSfx('drop_impact', 0.8), Math.round(crossfadeSec * 520));
-      }
     } else if (!isBridge) {
       this.stopAll();
     }

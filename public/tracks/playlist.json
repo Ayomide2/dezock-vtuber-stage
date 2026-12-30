@@ -1,14 +1,20 @@
 {
-  "version": "2.0",
-  "title": "dezo.ck NYE 2027 Live DJ Set (28-Track Open-Format Arc)",
-  "description": "28-track NYE 2027 open-format DJ playlist inspired by MINA Playgrnd Series (R&B, Afrobeats, Amapiano, Hip-Hop, Afro-House, Groove House) across 4 no-shuffle energy phases with Camelot harmonic flow, bridge notes, transition SFX cues, and Twitch DJ Program clearance tags.",
+  "version": "3.0",
+  "title": "dezo_ck_ NYE 2027 Time-Unlocking DJ Set (MINA Spine · 30 Slots)",
+  "description": "30-slot no-shuffle open-format arc anchored to the measured MINA Playgrnd Series 54:04 mix spine (YouTube 54UDCGA2EgI) starting Dec 30, 2026 at 5:00 PM EST (2026-12-30T22:00:00Z) with 2-option 5x Power Vote branches on every slot and strict Voice + Music only Twitch audio policy.",
+  "audioPolicy": "voice_and_music_only",
+  "twitchChannel": "dezo_ck_",
+  "twitchUrl": "https://www.twitch.tv/dezo_ck_",
+  "launchStartIso": "2026-12-30T22:00:00Z",
+  "launchStartEst": "Dec 30, 2026 · 5:00 PM EST",
+  "nyeTargetIso": "2027-01-01T05:00:00Z",
+  "nyeTargetEst": "Jan 1, 2027 · 12:00 AM EST",
   "noShuffle": true,
-  "sfxManifest": "/sfx/manifest.json",
   "flowchart": "/tracks/playlist_flowchart.json",
-  "totalTracks": 28,
-  "totalDurationSec": 6193,
+  "totalTracks": 30,
+  "totalDurationSec": 6653,
   "clearanceSummary": {
-    "twitch_dj_catalog": 24,
+    "twitch_dj_catalog": 26,
     "verify_twitch_catalog": 4
   },
   "tracks": [
@@ -18,6 +24,7 @@
       "artist": "Tems",
       "label": "Since '93 / RCA Records (Sony)",
       "genre": "Afrobeats / R&B",
+      "genreTag": "afrobeats",
       "bpm": 100,
       "camelotKey": "8A",
       "camelot": "8A",
@@ -29,9 +36,43 @@
       "durationSec": 178,
       "cueOutBar": 48,
       "clearance": "twitch_dj_catalog",
-      "bridgeNote": "Open warm with -3 dB low-shelf trim, bring sub full at 0:28 (MINA hook opener style). Overlap final 8-bar instrumental loop with low-end EQ swap into Burna Boy.",
-      "transitionSfx": "transition_sweep",
-      "file": "/tracks/love_me_jeje.mp3"
+      "file": "/tracks/love_me_jeje.mp3",
+      "unlockAtIso": "2026-12-30T22:00:00Z",
+      "slotTimeEst": "5:00 PM EST",
+      "spineRef": {
+        "source": "mina_playgrnd_spine",
+        "chapterId": "ch1",
+        "videoTimestamp": "00:00-02:13",
+        "verifiedMinaRef": "O Let's Do It x Jealousy blend -> My Love edit (hook opener)",
+        "genreTag": "afrobeats"
+      },
+      "bridgeNote": "Open warm with -3 dB low-shelf trim, bring sub full at 0:28 (mirroring MINA 00:29 bass lift). Overlap final 8-bar instrumental loop with clean low-end EQ swap into Burna Boy.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "City Boys",
+          "artist": "Burna Boy",
+          "label": "Atlantic Records (WMG)",
+          "bpm": 98,
+          "camelotKey": "9A",
+          "genre": "Afrobeats / Hip-Hop",
+          "genreTag": "afrobeats",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Keeps the Lagos bounce locked right at 98 BPM with +1 Camelot lift (8A→9A)."
+        },
+        {
+          "id": "B",
+          "title": "Essence (feat. Tems)",
+          "artist": "Wizkid",
+          "label": "Starboy / RCA Records (Sony)",
+          "bpm": 104,
+          "camelotKey": "8A",
+          "genre": "Afrobeats / R&B",
+          "genreTag": "rnb",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Same-key 8A harmonic silk-blend inspired by MINA 39:05 for instant singalong warmth."
+        }
+      ]
     },
     {
       "id": "trk-02",
@@ -39,6 +80,7 @@
       "artist": "Burna Boy",
       "label": "Spaceship / Bad Habit / Atlantic Records (WMG)",
       "genre": "Afrobeats / Hip-Hop",
+      "genreTag": "afrobeats",
       "bpm": 98,
       "camelotKey": "9A",
       "camelot": "9A",
@@ -50,9 +92,43 @@
       "durationSec": 153,
       "cueOutBar": 40,
       "clearance": "twitch_dj_catalog",
-      "bridgeNote": "Lock the 98 BPM bounce; pull lows -45% on final chorus break for a quick NYE room check-in, then bring Ayra Starr's intro percussion in on bar 1.",
-      "transitionSfx": "transition_sweep",
-      "file": "/tracks/city_boys.mp3"
+      "file": "/tracks/city_boys.mp3",
+      "unlockAtIso": "2026-12-30T22:05:00Z",
+      "slotTimeEst": "5:05 PM EST",
+      "spineRef": {
+        "source": "mina_playgrnd_spine",
+        "chapterId": "ch1",
+        "videoTimestamp": "02:13-03:54",
+        "verifiedMinaRef": "LOVE. (Ryan Favian Blend)",
+        "genreTag": "afrobeats"
+      },
+      "bridgeNote": "Lock the 98 BPM pocket; gently pull lows -45% on the final chorus break for Jen's 5 PM stream welcome and 5× vote intro, then bring the next groove in on bar 1.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "Commas",
+          "artist": "Ayra Starr",
+          "label": "Mavin / Republic Records (UMG)",
+          "bpm": 101,
+          "camelotKey": "10A",
+          "genre": "Afrobeats",
+          "genreTag": "afrobeats",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Smooth +1 Camelot climb (9A→10A) into brighter hook percussion."
+        },
+        {
+          "id": "B",
+          "title": "Snooze",
+          "artist": "SZA",
+          "label": "Top Dawg / RCA Records (Sony)",
+          "bpm": 102,
+          "camelotKey": "9B",
+          "genre": "R&B",
+          "genreTag": "rnb",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Relative major flip (9A→9B) mirroring MINA's velvet R&B throwback warmth."
+        }
+      ]
     },
     {
       "id": "trk-03",
@@ -60,6 +136,7 @@
       "artist": "Ayra Starr",
       "label": "Mavin Records / Republic Records (UMG)",
       "genre": "Afrobeats",
+      "genreTag": "afrobeats",
       "bpm": 101,
       "camelotKey": "10A",
       "camelot": "10A",
@@ -71,9 +148,43 @@
       "durationSec": 157,
       "cueOutBar": 48,
       "clearance": "twitch_dj_catalog",
-      "bridgeNote": "Match exact 101 BPM; catch final hook outro with a crisp 1/2-bar vinyl brake and slam straight into Kendrick's strings on beat 1 for a high-contrast 2026 throwback flip.",
-      "transitionSfx": "vinyl_brake",
-      "file": "/tracks/commas.mp3"
+      "file": "/tracks/commas.mp3",
+      "unlockAtIso": "2026-12-30T22:10:00Z",
+      "slotTimeEst": "5:10 PM EST",
+      "spineRef": {
+        "source": "mina_playgrnd_spine",
+        "chapterId": "ch1",
+        "videoTimestamp": "03:54-06:06",
+        "verifiedMinaRef": "LOVEEEEEEEE SONG",
+        "genreTag": "rnb"
+      },
+      "bridgeNote": "Match 101 BPM cleanly on the downbeat; fade out percussion lows over 4 bars and drop directly onto the incoming track's beat 1 with zero overlapping sub-bass.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "Not Like Us",
+          "artist": "Kendrick Lamar",
+          "label": "pgLang / Interscope Records (UMG)",
+          "bpm": 101,
+          "camelotKey": "10B",
+          "genre": "Hip-Hop",
+          "genreTag": "hiphop",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Identical 101 BPM + relative major 10A→10B shockwave throwback switch."
+        },
+        {
+          "id": "B",
+          "title": "OMG (feat. will.i.am)",
+          "artist": "Usher",
+          "label": "LaFace / RCA Records (Sony)",
+          "bpm": 130,
+          "camelotKey": "10A",
+          "genre": "R&B / Club",
+          "genreTag": "rnb",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Direct nod to MINA 06:06 ('OMG') lifting straight into 130 BPM opener energy."
+        }
+      ]
     },
     {
       "id": "trk-04",
@@ -81,20 +192,55 @@
       "artist": "Kendrick Lamar",
       "label": "pgLang / Interscope Records (UMG)",
       "genre": "Hip-Hop",
+      "genreTag": "hiphop",
       "bpm": 101,
       "camelotKey": "10B",
       "camelot": "10B",
       "energy": 7,
       "energyLabel": "Warm-Up",
       "phase": "warmup",
-      "stage": "groove",
+      "stage": "hook",
       "role": "contrasting",
       "durationSec": 274,
       "cueOutBar": 64,
       "clearance": "twitch_dj_catalog",
-      "bridgeNote": "Use relative major-to-minor lift (10B->11B); nudge pitch +3% during final chant hook with a 4-bar HPF sweep so Drake's piano chords glide in clean.",
-      "transitionSfx": "riser",
-      "file": "/tracks/not_like_us.mp3"
+      "file": "/tracks/not_like_us.mp3",
+      "unlockAtIso": "2026-12-30T22:15:00Z",
+      "slotTimeEst": "5:15 PM EST",
+      "spineRef": {
+        "source": "mina_playgrnd_spine",
+        "chapterId": "ch1",
+        "videoTimestamp": "06:06-06:35",
+        "verifiedMinaRef": "OMG (Oh My Gosh) — Usher",
+        "genreTag": "hiphop"
+      },
+      "bridgeNote": "Use the bright 10B→11B lift; glide pitch +3% smoothly across the final chant hook with a gentle 4-bar high-pass filter so incoming piano chords breathe cleanly.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "One Dance (feat. Wizkid & Kyla)",
+          "artist": "Drake",
+          "label": "OVO Sound / Republic Records (UMG)",
+          "bpm": 104,
+          "camelotKey": "11B",
+          "genre": "R&B / Afrobeats",
+          "genreTag": "afrobeats",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Classic MINA-style open-format bridge uniting Hip-Hop, R&B, and Afro dancehall."
+        },
+        {
+          "id": "B",
+          "title": "All That Matters",
+          "artist": "Justin Bieber",
+          "label": "Island / Def Jam (UMG)",
+          "bpm": 102,
+          "camelotKey": "10B",
+          "genre": "R&B",
+          "genreTag": "rnb",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Direct callback to MINA 11:33 in exact 10B key for a silkier R&B reset."
+        }
+      ]
     },
     {
       "id": "trk-05",
@@ -102,6 +248,7 @@
       "artist": "Drake",
       "label": "OVO Sound / Republic Records (UMG)",
       "genre": "R&B / Afrobeats",
+      "genreTag": "afrobeats",
       "bpm": 104,
       "camelotKey": "11B",
       "camelot": "11B",
@@ -113,9 +260,43 @@
       "durationSec": 174,
       "cueOutBar": 48,
       "clearance": "twitch_dj_catalog",
-      "bridgeNote": "Classic MINA open-format bridge: ride Kyla's vocal vamp while fading Kehlani's Coolie Dance drums in at -6 dB lows, swapping bass cleanly on bar 5.",
-      "transitionSfx": "transition_sweep",
-      "file": "/tracks/one_dance.mp3"
+      "file": "/tracks/one_dance.mp3",
+      "unlockAtIso": "2026-12-30T22:20:00Z",
+      "slotTimeEst": "5:20 PM EST",
+      "spineRef": {
+        "source": "mina_playgrnd_spine",
+        "chapterId": "ch2",
+        "videoTimestamp": "06:35-09:08",
+        "verifiedMinaRef": "Splash Water edit -> CN TOWER Remix -> Folded edit",
+        "genreTag": "rnb"
+      },
+      "bridgeNote": "Ride Kyla's vocal vamp while bringing the incoming percussion in at -6 dB lows; execute a crisp bass swap on bar 5 so only one kick dominates.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "After Hours",
+          "artist": "Kehlani",
+          "label": "Tsunami Mob / Atlantic Records (WMG)",
+          "bpm": 105,
+          "camelotKey": "12B",
+          "genre": "R&B",
+          "genreTag": "rnb",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Smooth +1 Camelot (11B→12B) Coolie-Dance groove matching MINA's R&B edit pocket."
+        },
+        {
+          "id": "B",
+          "title": "Body Party",
+          "artist": "Ciara",
+          "label": "Epic Records (Sony)",
+          "bpm": 100,
+          "camelotKey": "11A",
+          "genre": "R&B",
+          "genreTag": "rnb",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Direct nod to MINA 10:35 ('Body Party' edit) via smooth 11B→11A relative minor dip."
+        }
+      ]
     },
     {
       "id": "trk-06",
@@ -123,6 +304,7 @@
       "artist": "Kehlani",
       "label": "Tsunami Mob / Atlantic Records (WMG)",
       "genre": "R&B",
+      "genreTag": "rnb",
       "bpm": 105,
       "camelotKey": "12B",
       "camelot": "12B",
@@ -134,9 +316,43 @@
       "durationSec": 202,
       "cueOutBar": 56,
       "clearance": "twitch_dj_catalog",
-      "bridgeNote": "Pivot smoothly from bright 12B to deeper 12A; cut mids slightly on outro ad-libs while introducing Asake's sax/log-drum pulse at 106 BPM.",
-      "transitionSfx": "transition_sweep",
-      "file": "/tracks/after_hours.mp3"
+      "file": "/tracks/after_hours.mp3",
+      "unlockAtIso": "2026-12-30T22:25:00Z",
+      "slotTimeEst": "5:25 PM EST",
+      "spineRef": {
+        "source": "mina_playgrnd_spine",
+        "chapterId": "ch2",
+        "videoTimestamp": "09:08-11:33",
+        "verifiedMinaRef": "Folded (esentrik) -> Body Party (Lai On Da Track)",
+        "genreTag": "rnb"
+      },
+      "bridgeNote": "Trim mids slightly on the outro ad-libs as we pivot from bright 12B into deeper 12A; introduce the incoming track's shakers smoothly over 8 bars.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "Lonely at the Top",
+          "artist": "Asake",
+          "label": "YBNL Nation / EMPIRE",
+          "bpm": 106,
+          "camelotKey": "12A",
+          "genre": "Afrobeats / Amapiano",
+          "genreTag": "amapiano",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Relative minor drop (12B→12A) introducing warm Amapiano sax & log-drum pulse."
+        },
+        {
+          "id": "B",
+          "title": "All That Matters",
+          "artist": "Justin Bieber",
+          "label": "Island / Def Jam (UMG)",
+          "bpm": 102,
+          "camelotKey": "12B",
+          "genre": "R&B",
+          "genreTag": "rnb",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "MINA 11:33 throwback staple keeping the open 44.9% bass vocal pocket glowing."
+        }
+      ]
     },
     {
       "id": "trk-07",
@@ -144,6 +360,7 @@
       "artist": "Asake",
       "label": "YBNL Nation / EMPIRE",
       "genre": "Afrobeats / Amapiano",
+      "genreTag": "amapiano",
       "bpm": 106,
       "camelotKey": "12A",
       "camelot": "12A",
@@ -155,9 +372,43 @@
       "durationSec": 157,
       "cueOutBar": 48,
       "clearance": "twitch_dj_catalog",
-      "bridgeNote": "Phase 1 closer: loop final 4 bars of percussion, ride a subtle riser up +2 BPM into Phase 2 Lock-In Groove, and swap lows cleanly onto Omah Lay's downbeat.",
-      "transitionSfx": "riser",
-      "file": "/tracks/lonely_at_the_top.mp3"
+      "file": "/tracks/lonely_at_the_top.mp3",
+      "unlockAtIso": "2026-12-30T22:30:00Z",
+      "slotTimeEst": "5:30 PM EST",
+      "spineRef": {
+        "source": "mina_playgrnd_spine",
+        "chapterId": "ch2",
+        "videoTimestamp": "11:33-12:45",
+        "verifiedMinaRef": "All That Matters — Justin Bieber",
+        "genreTag": "amapiano"
+      },
+      "bridgeNote": "Phase 1 closer: loop final 4 bars of percussion, gently ease tempo +2 BPM into Phase 2 Lock-In Groove, and swap lows cleanly onto the incoming downbeat.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "Soso",
+          "artist": "Omah Lay",
+          "label": "KeyQaad / Sire / Warner Records (WMG)",
+          "bpm": 108,
+          "camelotKey": "1A",
+          "genre": "Afrobeats",
+          "genreTag": "afrobeats",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Seamless +1 Camelot wrap (12A→1A) locking in Phase 2's hypnotic mid-tempo groove."
+        },
+        {
+          "id": "B",
+          "title": "On My Mama",
+          "artist": "Victoria Monét",
+          "label": "Lovett Music / RCA Records (Sony)",
+          "bpm": 104,
+          "camelotKey": "12A",
+          "genre": "R&B / Hip-Hop",
+          "genreTag": "rnb",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Direct MINA 22:51 nod keeping the bass velvety and horn-driven."
+        }
+      ]
     },
     {
       "id": "trk-08",
@@ -165,6 +416,7 @@
       "artist": "Omah Lay",
       "label": "KeyQaad / Sire / Warner Records (WMG)",
       "genre": "Afrobeats",
+      "genreTag": "afrobeats",
       "bpm": 108,
       "camelotKey": "1A",
       "camelot": "1A",
@@ -176,9 +428,43 @@
       "durationSec": 183,
       "cueOutBar": 48,
       "clearance": "twitch_dj_catalog",
-      "bridgeNote": "Settle into the Phase 2 steady pocket; pull lows -50% for a 5x Power Vote callout on the bridge, then slide +2 BPM into Tyla's percussive intro.",
-      "transitionSfx": "transition_sweep",
-      "file": "/tracks/soso.mp3"
+      "file": "/tracks/soso.mp3",
+      "unlockAtIso": "2026-12-30T22:35:00Z",
+      "slotTimeEst": "5:35 PM EST",
+      "spineRef": {
+        "source": "mina_playgrnd_spine",
+        "chapterId": "ch3",
+        "videoTimestamp": "12:45-15:03",
+        "verifiedMinaRef": "CHANEL edit -> NEEDED ME (Naken Jersey Club Edit)",
+        "genreTag": "hiphop"
+      },
+      "bridgeNote": "Hold the steady Phase 2 pocket; dip lows -50% briefly on the bridge for Jen's 5× Power Vote callout (mirroring MINA 19:08 technique), then push +2 BPM into bar 1.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "Jump (feat. Gunna & Skillibeng)",
+          "artist": "Tyla",
+          "label": "FAX Records / Epic Records (Sony)",
+          "bpm": 110,
+          "camelotKey": "2A",
+          "genre": "Amapiano / Afrobeats",
+          "genreTag": "amapiano",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Tight +1 Camelot climb (1A→2A) introducing crispy Amapiano bounce."
+        },
+        {
+          "id": "B",
+          "title": "FTCU",
+          "artist": "Nicki Minaj",
+          "label": "Young Money / Republic Records (UMG)",
+          "bpm": 146,
+          "camelotKey": "1A",
+          "genre": "Hip-Hop",
+          "genreTag": "hiphop",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Direct MINA 17:53 double-time snap (73/146 BPM pocket) for heavy Hip-Hop contrast."
+        }
+      ]
     },
     {
       "id": "trk-09",
@@ -186,6 +472,7 @@
       "artist": "Tyla",
       "label": "FAX Records / Epic Records (Sony)",
       "genre": "Amapiano / Afrobeats",
+      "genreTag": "amapiano",
       "bpm": 110,
       "camelotKey": "2A",
       "camelot": "2A",
@@ -197,9 +484,43 @@
       "durationSec": 147,
       "cueOutBar": 40,
       "clearance": "twitch_dj_catalog",
-      "bridgeNote": "Tight 2:27 cut keeps cadence snappy (~2.5 min MINA median); layer Tanzania's shakers over the final 8 bars and switch lows on the first log-drum hit.",
-      "transitionSfx": "riser",
-      "file": "/tracks/jump.mp3"
+      "file": "/tracks/jump.mp3",
+      "unlockAtIso": "2026-12-30T22:40:00Z",
+      "slotTimeEst": "5:40 PM EST",
+      "spineRef": {
+        "source": "mina_playgrnd_spine",
+        "chapterId": "ch3",
+        "videoTimestamp": "15:03-17:53",
+        "verifiedMinaRef": "What's Your Fantasy -> Thank God For Di Hmm",
+        "genreTag": "hiphop"
+      },
+      "bridgeNote": "Keep cadence snappy (~2:27 cut mirroring MINA's ~2.5 min median shift); layer incoming shakers over the final 8 bars and switch lows cleanly on the first log-drum hit.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "Tanzania (feat. Sino Msolo & Boibizza)",
+          "artist": "Uncle Waffles & Tony Duardo",
+          "label": "KreativeKornerr (Independent)",
+          "bpm": 112,
+          "camelotKey": "3A",
+          "genre": "Amapiano",
+          "genreTag": "amapiano",
+          "clearance": "verify_twitch_catalog",
+          "whyItFits": "Pure Johannesburg log-drum lift (+1 Camelot, 2A→3A). Flagged: verify live Twitch catalog."
+        },
+        {
+          "id": "B",
+          "title": "Water",
+          "artist": "Tyla",
+          "label": "FAX Records / Epic Records (Sony)",
+          "bpm": 117,
+          "camelotKey": "2A",
+          "genre": "Amapiano / R&B",
+          "genreTag": "amapiano",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Sony-cleared Amapiano anthem option keeping 2A key locked (swap spacing carefully)."
+        }
+      ]
     },
     {
       "id": "trk-10",
@@ -207,6 +528,7 @@
       "artist": "Uncle Waffles & Tony Duardo",
       "label": "KreativeKornerr (Independent)",
       "genre": "Amapiano",
+      "genreTag": "amapiano",
       "bpm": 112,
       "camelotKey": "3A",
       "camelot": "3A",
@@ -218,9 +540,43 @@
       "durationSec": 312,
       "cueOutBar": 80,
       "clearance": "verify_twitch_catalog",
-      "bridgeNote": "Core Amapiano lock-in: let the log-drum groove breathe, then overlap 16 bars of Abalele's pads (3A->3B relative major bloom) keeping only one sub active.",
-      "transitionSfx": "transition_sweep",
-      "file": "/tracks/tanzania.mp3"
+      "file": "/tracks/tanzania.mp3",
+      "unlockAtIso": "2026-12-30T22:45:00Z",
+      "slotTimeEst": "5:45 PM EST",
+      "spineRef": {
+        "source": "mina_playgrnd_spine",
+        "chapterId": "ch3",
+        "videoTimestamp": "17:53-20:44",
+        "verifiedMinaRef": "FTCU -> Round of Applause -> Dance (A$$) Remix (19:08 pocket)",
+        "genreTag": "amapiano"
+      },
+      "bridgeNote": "Core Amapiano lock-in: let the log-drum groove breathe, then overlap 16 bars of incoming warm pads (3A→3B relative major bloom) keeping strictly one sub-bass active.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "Abalele (feat. Ami Faku)",
+          "artist": "Kabza De Small & DJ Maphorisa",
+          "label": "Piano Hub / New Money Gang (Independent)",
+          "bpm": 113,
+          "camelotKey": "3B",
+          "genre": "Amapiano",
+          "genreTag": "amapiano",
+          "clearance": "verify_twitch_catalog",
+          "whyItFits": "Classic relative major bloom (3A→3B) with soaring vocals. Verify live catalog."
+        },
+        {
+          "id": "B",
+          "title": "Unavailable (feat. Musa Keys)",
+          "artist": "Davido",
+          "label": "DMW / Columbia Records (Sony)",
+          "bpm": 114,
+          "camelotKey": "4B",
+          "genre": "Afrobeats / Amapiano",
+          "genreTag": "amapiano",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Cleared Sony alternative bringing upbeat brass/log-drum energy right away."
+        }
+      ]
     },
     {
       "id": "trk-11",
@@ -228,6 +584,7 @@
       "artist": "Kabza De Small & DJ Maphorisa",
       "label": "Piano Hub / New Money Gang (Independent)",
       "genre": "Amapiano",
+      "genreTag": "amapiano",
       "bpm": 113,
       "camelotKey": "3B",
       "camelot": "3B",
@@ -239,9 +596,43 @@
       "durationSec": 340,
       "cueOutBar": 88,
       "clearance": "verify_twitch_catalog",
-      "bridgeNote": "Use Ami Faku's soaring vocal break to build warmth, echo-out 1/2 beat on the final chorus, and drop Davido's 'Unavailable' brass/log-drum hook on bar 1.",
-      "transitionSfx": "crowd_swell",
-      "file": "/tracks/abalele.mp3"
+      "file": "/tracks/abalele.mp3",
+      "unlockAtIso": "2026-12-30T22:50:00Z",
+      "slotTimeEst": "5:50 PM EST",
+      "spineRef": {
+        "source": "mina_playgrnd_spine",
+        "chapterId": "ch4",
+        "videoTimestamp": "20:44-22:51",
+        "verifiedMinaRef": "Wet Dreamz (YuchiBoy) -> Grind Pon Mi — FS Green",
+        "genreTag": "amapiano"
+      },
+      "bridgeNote": "Ride Ami Faku's soaring vocal break for warmth; soften lows on the final chorus and drop cleanly onto Davido's bar 1 hook (3B→4B harmonic lift).",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "Unavailable (feat. Musa Keys)",
+          "artist": "Davido",
+          "label": "DMW / Columbia Records (Sony)",
+          "bpm": 114,
+          "camelotKey": "4B",
+          "genre": "Afrobeats / Amapiano",
+          "genreTag": "amapiano",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Short 2:50 palate cleanser with brass & log drums (+1 Camelot, 3B→4B)."
+        },
+        {
+          "id": "B",
+          "title": "On My Mama",
+          "artist": "Victoria Monét",
+          "label": "Lovett Music / RCA Records (Sony)",
+          "bpm": 104,
+          "camelotKey": "4B",
+          "genre": "R&B / Hip-Hop",
+          "genreTag": "rnb",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Exact MINA 22:51 callback bringing horn-led R&B swing at matched 4B key."
+        }
+      ]
     },
     {
       "id": "trk-12",
@@ -249,6 +640,7 @@
       "artist": "Davido",
       "label": "DMW / Columbia Records (Sony)",
       "genre": "Afrobeats / Amapiano",
+      "genreTag": "amapiano",
       "bpm": 114,
       "camelotKey": "4B",
       "camelot": "4B",
@@ -260,9 +652,43 @@
       "durationSec": 170,
       "cueOutBar": 48,
       "clearance": "twitch_dj_catalog",
-      "bridgeNote": "Short high-impact pallet cleanser after Abalele; ride the +1 BPM nudge with subtle hi-hat blend into Beyoncé's horn/guitar intro for a massive contrasting singalong.",
-      "transitionSfx": "riser",
-      "file": "/tracks/unavailable.mp3"
+      "file": "/tracks/unavailable.mp3",
+      "unlockAtIso": "2026-12-30T22:55:00Z",
+      "slotTimeEst": "5:55 PM EST",
+      "spineRef": {
+        "source": "mina_playgrnd_spine",
+        "chapterId": "ch4",
+        "videoTimestamp": "22:51-24:24",
+        "verifiedMinaRef": "On My Mama — Victoria Monét -> SOMEDAY — Elmiene",
+        "genreTag": "afrobeats"
+      },
+      "bridgeNote": "High-impact transition track after Abalele; ride the +1 BPM nudge with a clean hi-hat blend into Beyoncé's horn/guitar intro for a bright singalong shift.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "CUFF IT",
+          "artist": "Beyoncé",
+          "label": "Parkwood / Columbia Records (Sony)",
+          "bpm": 115,
+          "camelotKey": "5B",
+          "genre": "R&B / Groove House",
+          "genreTag": "rnb",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Unbeatable +1 Camelot (4B→5B) crowd-pleaser bridging Afro into Groove House."
+        },
+        {
+          "id": "B",
+          "title": "Rush",
+          "artist": "Ayra Starr",
+          "label": "Mavin / Republic Records (UMG)",
+          "bpm": 100,
+          "camelotKey": "4A",
+          "genre": "Afrobeats",
+          "genreTag": "afrobeats",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Relative minor Afro bounce keeping Lagos tempo high (half-time phrasing)."
+        }
+      ]
     },
     {
       "id": "trk-13",
@@ -270,6 +696,7 @@
       "artist": "Beyoncé",
       "label": "Parkwood Entertainment / Columbia Records (Sony)",
       "genre": "R&B / Groove House",
+      "genreTag": "rnb",
       "bpm": 115,
       "camelotKey": "5B",
       "camelot": "5B",
@@ -281,9 +708,43 @@
       "durationSec": 225,
       "cueOutBar": 64,
       "clearance": "twitch_dj_catalog",
-      "bridgeNote": "Keep the crowd bouncing through the second chorus, then pivot relative minor (5B->5A) by sliding Kaytranada's crunchy 116 BPM kick underneath on bar 1.",
-      "transitionSfx": "transition_sweep",
-      "file": "/tracks/cuff_it.mp3"
+      "file": "/tracks/cuff_it.mp3",
+      "unlockAtIso": "2026-12-30T23:00:00Z",
+      "slotTimeEst": "6:00 PM EST",
+      "spineRef": {
+        "source": "mina_playgrnd_spine",
+        "chapterId": "ch4",
+        "videoTimestamp": "24:24-26:09",
+        "verifiedMinaRef": "SOMEBODY LOVES ME (THUGLI) -> GIMMIE LIKE THAT",
+        "genreTag": "rnb"
+      },
+      "bridgeNote": "Keep the room bouncing through the second chorus, then pivot relative minor (5B→5A) by sliding Kaytranada's crisp 116 BPM kick underneath on bar 1.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "Drip Sweat (feat. Channel Tres)",
+          "artist": "Kaytranada",
+          "label": "RCA Records (Sony)",
+          "bpm": 116,
+          "camelotKey": "5A",
+          "genre": "Groove House / Hip-Hop",
+          "genreTag": "hiphop",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Razor-clean 5B→5A transition launching straight into peak club groove."
+        },
+        {
+          "id": "B",
+          "title": "Say My Name",
+          "artist": "Destiny's Child",
+          "label": "Columbia Records (Sony)",
+          "bpm": 138,
+          "camelotKey": "5A",
+          "genre": "R&B Classics",
+          "genreTag": "rnb",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Throwback nod echoing MINA 27:23 ('JUMPIN JUMPIN') at energetic double-time."
+        }
+      ]
     },
     {
       "id": "trk-14",
@@ -291,6 +752,7 @@
       "artist": "Kaytranada",
       "label": "RCA Records (Sony)",
       "genre": "Groove House / Hip-Hop",
+      "genreTag": "hiphop",
       "bpm": 116,
       "camelotKey": "5A",
       "camelot": "5A",
@@ -302,9 +764,43 @@
       "durationSec": 164,
       "cueOutBar": 48,
       "clearance": "twitch_dj_catalog",
-      "bridgeNote": "Phase 2 launchpad: push tempo 116->118 BPM across the final 4-bar drum break with riser + high-pass filter, dropping cleanly into Phase 3 Peak.",
-      "transitionSfx": "riser",
-      "file": "/tracks/drip_sweat.mp3"
+      "file": "/tracks/drip_sweat.mp3",
+      "unlockAtIso": "2026-12-30T23:05:00Z",
+      "slotTimeEst": "6:05 PM EST",
+      "spineRef": {
+        "source": "mina_playgrnd_spine",
+        "chapterId": "ch4",
+        "videoTimestamp": "26:09-27:23",
+        "verifiedMinaRef": "What I Gotta Do — Dylan Sinclair",
+        "genreTag": "hiphop"
+      },
+      "bridgeNote": "Phase 2 launchpad: ease tempo 116→118 BPM across the final 4-bar drum break with a smooth high-pass filter roll, dropping the low end full on Phase 3 Peak beat 1.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "Monalisa",
+          "artist": "Lojay & Sarz",
+          "label": "Koratori / EMPIRE",
+          "bpm": 118,
+          "camelotKey": "6A",
+          "genre": "Afrobeats / Amapiano",
+          "genreTag": "amapiano",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Ignites Phase 3 Peak with Sarz's signature bounce (+1 Camelot, 5A→6A)."
+        },
+        {
+          "id": "B",
+          "title": "Just A Lil Bit",
+          "artist": "50 Cent",
+          "label": "Shady / Aftermath / Interscope (UMG)",
+          "bpm": 97,
+          "camelotKey": "6A",
+          "genre": "Hip-Hop",
+          "genreTag": "hiphop",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Direct MINA 29:56 club throwback cut if chat votes for classic Hip-Hop."
+        }
+      ]
     },
     {
       "id": "trk-15",
@@ -312,20 +808,55 @@
       "artist": "Lojay & Sarz",
       "label": "Koratori / EMPIRE",
       "genre": "Afrobeats / Amapiano",
+      "genreTag": "amapiano",
       "bpm": 118,
       "camelotKey": "6A",
       "camelot": "6A",
       "energy": 8,
-      "energyLabel": "Peak & Midnight",
+      "energyLabel": "Peak",
       "phase": "peak",
       "stage": "peak",
       "role": "similar",
       "durationSec": 213,
       "cueOutBar": 64,
       "clearance": "twitch_dj_catalog",
-      "bridgeNote": "Ignite Peak hour with Sarz's unmistakable bounce; nudge 118->120 BPM on the outro loop and layer Adam Port's shakers until bar 1 bass drop.",
-      "transitionSfx": "drop_impact",
-      "file": "/tracks/monalisa.mp3"
+      "file": "/tracks/monalisa.mp3",
+      "unlockAtIso": "2026-12-30T23:10:00Z",
+      "slotTimeEst": "6:10 PM EST",
+      "spineRef": {
+        "source": "mina_playgrnd_spine",
+        "chapterId": "ch5",
+        "videoTimestamp": "27:23-29:56",
+        "verifiedMinaRef": "JUMPIN JUMPIN -> Jump -> Shake It To The Max (FLY)",
+        "genreTag": "amapiano"
+      },
+      "bridgeNote": "Kick off Peak hour cleanly; nudge 118→120 BPM on the outro loop and layer Afro-House shakers softly until bar 1 bass swap.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "Move",
+          "artist": "Adam Port, Stryv & Malachiii",
+          "label": "Keinemusik (verify distributor)",
+          "bpm": 120,
+          "camelotKey": "7A",
+          "genre": "Afro-House",
+          "genreTag": "afrohouse",
+          "clearance": "verify_twitch_catalog",
+          "whyItFits": "Global Afro-House anthem lifting straight into 120 BPM peak tension. Verify catalog."
+        },
+        {
+          "id": "B",
+          "title": "Gasolina",
+          "artist": "Daddy Yankee",
+          "label": "El Cartel / Republic Records (UMG)",
+          "bpm": 96,
+          "camelotKey": "6A",
+          "genre": "Reggaeton / Party",
+          "genreTag": "hiphop",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Direct MINA 32:16 high-contrast party lift if chat wants full hands-up energy."
+        }
+      ]
     },
     {
       "id": "trk-16",
@@ -333,20 +864,55 @@
       "artist": "Adam Port, Stryv & Malachiii",
       "label": "Keinemusik (verify distributor)",
       "genre": "Afro-House",
+      "genreTag": "afrohouse",
       "bpm": 120,
       "camelotKey": "7A",
       "camelot": "7A",
       "energy": 9,
-      "energyLabel": "Peak & Midnight",
+      "energyLabel": "Peak",
       "phase": "peak",
       "stage": "peak",
       "role": "similar",
       "durationSec": 177,
       "cueOutBar": 56,
       "clearance": "verify_twitch_catalog",
-      "bridgeNote": "Pure festival Afro-House tension; keep master <= -3 dBFS as drums stack, then roll smoothly into Black Coffee's 'Drive' kick on bar 1 (+1 Camelot).",
-      "transitionSfx": "transition_sweep",
-      "file": "/tracks/move.mp3"
+      "file": "/tracks/move.mp3",
+      "unlockAtIso": "2026-12-30T23:15:00Z",
+      "slotTimeEst": "6:15 PM EST",
+      "spineRef": {
+        "source": "mina_playgrnd_spine",
+        "chapterId": "ch5",
+        "videoTimestamp": "29:56-32:16",
+        "verifiedMinaRef": "Just A Lil Bit -> Up Down Gasolina VIP edit",
+        "genreTag": "afrohouse"
+      },
+      "bridgeNote": "Hold master safely <= -3 dBFS as Afro-House drums stack; glide smoothly into Black Coffee's 121 BPM kick on bar 1 (+1 Camelot, 7A→8A).",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "Drive (feat. Delilah Montagu)",
+          "artist": "Black Coffee & David Guetta",
+          "label": "Ultra Records (Sony)",
+          "bpm": 121,
+          "camelotKey": "8A",
+          "genre": "Afro-House",
+          "genreTag": "afrohouse",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Cleared Sony Afro-House peak keeping drums rolling smoothly (7A→8A)."
+        },
+        {
+          "id": "B",
+          "title": "Superman (feat. Bucie)",
+          "artist": "Black Coffee",
+          "label": "Soulistic / Ultra Records (Sony)",
+          "bpm": 122,
+          "camelotKey": "7A",
+          "genre": "Afro-House",
+          "genreTag": "afrohouse",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Deep timeless 7A harmonic lock for hypnotic dancefloor groove."
+        }
+      ]
     },
     {
       "id": "trk-17",
@@ -354,20 +920,55 @@
       "artist": "Black Coffee & David Guetta",
       "label": "Ultra Records (Sony)",
       "genre": "Afro-House",
+      "genreTag": "afrohouse",
       "bpm": 121,
       "camelotKey": "8A",
       "camelot": "8A",
       "energy": 9,
-      "energyLabel": "Peak & Midnight",
+      "energyLabel": "Peak",
       "phase": "peak",
       "stage": "peak",
       "role": "similar",
       "durationSec": 191,
       "cueOutBar": 56,
       "clearance": "twitch_dj_catalog",
-      "bridgeNote": "Pull lows -55% on the breakdown for Team Blue hype banter (MINA 19:08 pocket technique), then trigger riser into Disclosure's euphoric synth stabs.",
-      "transitionSfx": "riser",
-      "file": "/tracks/drive.mp3"
+      "file": "/tracks/drive.mp3",
+      "unlockAtIso": "2026-12-30T23:20:00Z",
+      "slotTimeEst": "6:20 PM EST",
+      "spineRef": {
+        "source": "mina_playgrnd_spine",
+        "chapterId": "ch5",
+        "videoTimestamp": "32:16-35:43",
+        "verifiedMinaRef": "Gasolina -> Clap Back Riddim -> WGFT Edit (34:30 drop)",
+        "genreTag": "afrohouse"
+      },
+      "bridgeNote": "Mirror MINA's Q3 contrast dip→slam: pull lows -55% on the breakdown for Jen's live vote shoutout, then bring in Disclosure's warm synth stabs full on beat 1.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "Latch (feat. Sam Smith)",
+          "artist": "Disclosure",
+          "label": "PMR / Island / Republic Records (UMG)",
+          "bpm": 122,
+          "camelotKey": "8B",
+          "genre": "Groove House",
+          "genreTag": "afrohouse",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Euphoric relative major bloom (8A→8B) for massive hands-up vocals."
+        },
+        {
+          "id": "B",
+          "title": "Under the Influence",
+          "artist": "Chris Brown",
+          "label": "CBE / RCA Records (Sony)",
+          "bpm": 117,
+          "camelotKey": "8A",
+          "genre": "R&B / Afro-Pop",
+          "genreTag": "rnb",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Matches MINA 35:43 Chris Brown pivot if chat swings back to sultry R&B."
+        }
+      ]
     },
     {
       "id": "trk-18",
@@ -375,20 +976,55 @@
       "artist": "Disclosure",
       "label": "PMR / Island / Republic Records (UMG)",
       "genre": "Groove House",
+      "genreTag": "afrohouse",
       "bpm": 122,
       "camelotKey": "8B",
       "camelot": "8B",
       "energy": 9,
-      "energyLabel": "Peak & Midnight",
+      "energyLabel": "Peak",
       "phase": "peak",
       "stage": "peak",
       "role": "contrasting",
       "durationSec": 256,
       "cueOutBar": 64,
       "clearance": "twitch_dj_catalog",
-      "bridgeNote": "High-emotion contrasting anthem; ride Sam Smith's final falsetto into a smooth 8-bar reverb wash so Fred again..'s spoken intro hits with chills.",
-      "transitionSfx": "transition_sweep",
-      "file": "/tracks/latch.mp3"
+      "file": "/tracks/latch.mp3",
+      "unlockAtIso": "2026-12-30T23:25:00Z",
+      "slotTimeEst": "6:25 PM EST",
+      "spineRef": {
+        "source": "mina_playgrnd_spine",
+        "chapterId": "ch6",
+        "videoTimestamp": "35:43-38:12",
+        "verifiedMinaRef": "Up — Chris Brown -> Let It Go — Keyshia Cole",
+        "genreTag": "rnb"
+      },
+      "bridgeNote": "Let Sam Smith's final falsetto resolve cleanly into an 8-bar reverb tail so Fred again..'s spoken intro enters crisp and unobstructed.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "Marea (We've Lost Dancing)",
+          "artist": "Fred again.. & The Blessed Madonna",
+          "label": "Atlantic Records UK (WMG)",
+          "bpm": 123,
+          "camelotKey": "9B",
+          "genre": "Groove House",
+          "genreTag": "afrohouse",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Emotional +1 Camelot climb (8B→9B) mirroring MINA's dip-to-drop tension."
+        },
+        {
+          "id": "B",
+          "title": "Let It Go",
+          "artist": "Keyshia Cole",
+          "label": "A&M / Geffen / Interscope (UMG)",
+          "bpm": 93,
+          "camelotKey": "8B",
+          "genre": "R&B Classics",
+          "genreTag": "rnb",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Direct MINA 36:31 classic throwback surprise if chat chooses singalong R&B."
+        }
+      ]
     },
     {
       "id": "trk-19",
@@ -396,20 +1032,55 @@
       "artist": "Fred again.. & The Blessed Madonna",
       "label": "Again.. / Atlantic Records UK (WMG)",
       "genre": "Groove House",
+      "genreTag": "afrohouse",
       "bpm": 123,
       "camelotKey": "9B",
       "camelot": "9B",
       "energy": 9,
-      "energyLabel": "Peak & Midnight",
+      "energyLabel": "Peak",
       "phase": "peak",
       "stage": "peak",
       "role": "complementary",
       "durationSec": 293,
       "cueOutBar": 80,
       "clearance": "twitch_dj_catalog",
-      "bridgeNote": "Mirror MINA Q3 contrast dip->slam: let the breakdown suspend, slam the drop, then lock Calvin Harris's 124 BPM bassline onto the last 8 bars.",
-      "transitionSfx": "drop_impact",
-      "file": "/tracks/marea_weve_lost_dancing.mp3"
+      "file": "/tracks/marea_weve_lost_dancing.mp3",
+      "unlockAtIso": "2026-12-30T23:30:00Z",
+      "slotTimeEst": "6:30 PM EST",
+      "spineRef": {
+        "source": "mina_playgrnd_spine",
+        "chapterId": "ch6",
+        "videoTimestamp": "38:12-40:38",
+        "verifiedMinaRef": "WANT YOU (THUGLI) -> Essence — Wizkid (39:05)",
+        "genreTag": "afrobeats"
+      },
+      "bridgeNote": "Suspend the breakdown cleanly for room anticipation, slam the drop on bar 1, then lock the incoming 124 BPM bassline cleanly across the last 8 bars.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "One Kiss",
+          "artist": "Calvin Harris & Dua Lipa",
+          "label": "Columbia Records (Sony)",
+          "bpm": 124,
+          "camelotKey": "10B",
+          "genre": "Groove House",
+          "genreTag": "afrohouse",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Bright +1 Camelot (9B→10B) peak festival momentum toward the finale."
+        },
+        {
+          "id": "B",
+          "title": "Essence (feat. Tems)",
+          "artist": "Wizkid",
+          "label": "Starboy / RCA Records (Sony)",
+          "bpm": 104,
+          "camelotKey": "9A",
+          "genre": "Afrobeats / R&B",
+          "genreTag": "afrobeats",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Signature MINA 39:05 groove pivot dropping down cleanly into silky Lagos soul."
+        }
+      ]
     },
     {
       "id": "trk-20",
@@ -417,70 +1088,119 @@
       "artist": "Calvin Harris & Dua Lipa",
       "label": "Columbia Records (Sony)",
       "genre": "Groove House",
+      "genreTag": "afrohouse",
       "bpm": 124,
       "camelotKey": "10B",
       "camelot": "10B",
       "energy": 9,
-      "energyLabel": "Peak & Midnight",
+      "energyLabel": "Peak",
       "phase": "peak",
       "stage": "peak",
       "role": "contrasting",
       "durationSec": 214,
       "cueOutBar": 64,
       "clearance": "twitch_dj_catalog",
-      "bridgeNote": "Final warm-up sprint before 00:00 EST: cue Drake's 'Massive' piano breakdown at 11:59:35, pull lows -60% for the live 10-second 2027 countdown!",
-      "transitionSfx": "riser",
-      "file": "/tracks/one_kiss.mp3"
+      "file": "/tracks/one_kiss.mp3",
+      "unlockAtIso": "2026-12-30T23:35:00Z",
+      "slotTimeEst": "6:35 PM EST",
+      "spineRef": {
+        "source": "mina_playgrnd_spine",
+        "chapterId": "ch6",
+        "videoTimestamp": "40:38-41:51",
+        "verifiedMinaRef": "Fine China Remix (JL Edit)",
+        "genreTag": "afrohouse"
+      },
+      "bridgeNote": "Keep the dancefloor buoyant at 124 BPM; blend the final 8 bars of crisp percussion into Drake's 'Massive' piano chords on bar 1.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "Massive",
+          "artist": "Drake",
+          "label": "OVO Sound / Republic Records (UMG)",
+          "bpm": 125,
+          "camelotKey": "11B",
+          "genre": "Groove House / Afro-House",
+          "genreTag": "afrohouse",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Soaring +1 Camelot piano house peak setting up the evening's biggest drop."
+        },
+        {
+          "id": "B",
+          "title": "Fine China",
+          "artist": "Chris Brown",
+          "label": "CBE / RCA Records (Sony)",
+          "bpm": 106,
+          "camelotKey": "10A",
+          "genre": "R&B",
+          "genreTag": "rnb",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Callback to MINA 40:38 for a tight R&B disco-funk crossover moment."
+        }
+      ]
     },
     {
       "id": "trk-21",
-      "title": "Massive",
-      "artist": "Drake",
-      "label": "OVO Sound / Republic Records (UMG)",
-      "genre": "Groove House / Afro-House",
-      "bpm": 125,
-      "camelotKey": "11B",
-      "camelot": "11B",
-      "energy": 10,
-      "energyLabel": "Peak & Midnight",
-      "phase": "peak",
-      "stage": "peak",
-      "role": "similar",
-      "durationSec": 336,
-      "cueOutBar": 88,
-      "clearance": "twitch_dj_catalog",
-      "bridgeNote": "MIDNIGHT 00:00 EST ANTHEM: hold piano tension through 10..1, fire crowd_swell + golden 2027 fireworks + drop_impact right on beat 1! Mix out at 126 BPM into Modjo.",
-      "transitionSfx": "crowd_swell",
-      "file": "/tracks/massive.mp3",
-      "isMidnightDrop": true
-    },
-    {
-      "id": "trk-22",
       "title": "Lady (Hear Me Tonight)",
       "artist": "Modjo",
       "label": "Barclay / Universal Music Group (UMG)",
       "genre": "Groove House",
+      "genreTag": "afrohouse",
       "bpm": 126,
       "camelotKey": "11A",
       "camelot": "11A",
       "energy": 10,
-      "energyLabel": "Peak & Midnight",
+      "energyLabel": "Peak",
       "phase": "peak",
       "stage": "peak",
-      "role": "contrasting",
+      "role": "similar",
       "durationSec": 222,
       "cueOutBar": 64,
       "clearance": "twitch_dj_catalog",
-      "bridgeNote": "Post-midnight peak celebration (11B->11A). Close Peak phase with an intentional 1-bar vinyl brake + 4-bar reverb tail so the drop to 115 BPM After-Hours feels cinematic.",
-      "transitionSfx": "vinyl_brake",
-      "file": "/tracks/lady_hear_me_tonight.mp3"
+      "file": "/tracks/lady_hear_me_tonight.mp3",
+      "unlockAtIso": "2026-12-30T23:40:00Z",
+      "slotTimeEst": "6:40 PM EST",
+      "spineRef": {
+        "source": "mina_playgrnd_spine",
+        "chapterId": "ch6",
+        "videoTimestamp": "41:51-42:47",
+        "verifiedMinaRef": "LEON THOMAS — MUTT (Faiz Edit)",
+        "genreTag": "afrohouse"
+      },
+      "bridgeNote": "Launch-hour high-water mark (11A). Close peak momentum with a clean 4-bar reverb wash easing smoothly down to 115 BPM for the late-night glide.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "Feed The Fire (feat. Lucky Daye)",
+          "artist": "SG Lewis",
+          "label": "PMR / EMI / Republic Records (UMG)",
+          "bpm": 115,
+          "camelotKey": "10A",
+          "genre": "Groove House / R&B",
+          "genreTag": "rnb",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Silky -1 Camelot landing (11A→10A) transitioning straight into late-night groove."
+        },
+        {
+          "id": "B",
+          "title": "Mutt",
+          "artist": "Leon Thomas",
+          "label": "EZMNY / Motown Records (UMG)",
+          "bpm": 102,
+          "camelotKey": "10B",
+          "genre": "R&B",
+          "genreTag": "rnb",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Direct MINA 41:51 homage easing instantly into velvet late-night R&B."
+        }
+      ]
     },
     {
-      "id": "trk-23",
+      "id": "trk-22",
       "title": "Feed The Fire (feat. Lucky Daye)",
       "artist": "SG Lewis",
       "label": "PMR / EMI / Republic Records (UMG)",
       "genre": "Groove House / R&B",
+      "genreTag": "rnb",
       "bpm": 115,
       "camelotKey": "10A",
       "camelot": "10A",
@@ -492,16 +1212,51 @@
       "durationSec": 245,
       "cueOutBar": 64,
       "clearance": "twitch_dj_catalog",
-      "bridgeNote": "Graceful 12:30 AM landing: silky bassline catches the post-midnight afterglow, gently stepping down 115->113 BPM into deep late-night Amapiano.",
-      "transitionSfx": "transition_sweep",
-      "file": "/tracks/feed_the_fire.mp3"
+      "file": "/tracks/feed_the_fire.mp3",
+      "unlockAtIso": "2026-12-30T23:45:00Z",
+      "slotTimeEst": "6:45 PM EST",
+      "spineRef": {
+        "source": "mina_playgrnd_spine",
+        "chapterId": "ch7",
+        "videoTimestamp": "42:47-46:27",
+        "verifiedMinaRef": "Me & You (BAVR) -> naughty girl -> nokia city",
+        "genreTag": "rnb"
+      },
+      "bridgeNote": "Graceful post-peak groove: warm bassline carries the afterglow, gently stepping down 115→113 BPM into hypnotic late-night Amapiano.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "Mnike",
+          "artist": "Tyler ICU & Tumelo.za",
+          "label": "Baby Blue / New Money Gang (Independent)",
+          "bpm": 113,
+          "camelotKey": "9A",
+          "genre": "Amapiano",
+          "genreTag": "amapiano",
+          "clearance": "verify_twitch_catalog",
+          "whyItFits": "Second-wind log-drum resurgence (10A→9A). Verify live Twitch catalog."
+        },
+        {
+          "id": "B",
+          "title": "Drogba (Joanna)",
+          "artist": "Afro B",
+          "label": "Marathon Artists (verify distributor)",
+          "bpm": 110,
+          "camelotKey": "9A",
+          "genre": "Afrobeats",
+          "genreTag": "afrobeats",
+          "clearance": "verify_twitch_catalog",
+          "whyItFits": "Direct MINA 46:27 Lagos-to-London classic keeping 9A bounce bright."
+        }
+      ]
     },
     {
-      "id": "trk-24",
+      "id": "trk-23",
       "title": "Mnike (feat. DJ Maphorisa, Nandipha808, Ceeka RSA & Tyron Dee)",
       "artist": "Tyler ICU & Tumelo.za",
       "label": "Baby Blue Entertainment / New Money Gang (Independent)",
       "genre": "Amapiano",
+      "genreTag": "amapiano",
       "bpm": 113,
       "camelotKey": "9A",
       "camelot": "9A",
@@ -513,16 +1268,51 @@
       "durationSec": 322,
       "cueOutBar": 80,
       "clearance": "verify_twitch_catalog",
-      "bridgeNote": "Second-wind after-hours pocket (MINA Q4 resurgence energy); strip lows during the final vocal chant and glide 113->110 BPM into Wizkid's warm chords.",
-      "transitionSfx": "transition_sweep",
-      "file": "/tracks/mnike.mp3"
+      "file": "/tracks/mnike.mp3",
+      "unlockAtIso": "2026-12-30T23:50:00Z",
+      "slotTimeEst": "6:50 PM EST",
+      "spineRef": {
+        "source": "mina_playgrnd_spine",
+        "chapterId": "ch7",
+        "videoTimestamp": "46:27-49:16",
+        "verifiedMinaRef": "Drogba (Joanna) -> Every Kind of Way -> Dumptruck",
+        "genreTag": "amapiano"
+      },
+      "bridgeNote": "Mirror MINA Q4 resurgence energy; gently strip lows during the final vocal chant and glide 113→110 BPM into Wizkid's warm chords.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "Joro",
+          "artist": "Wizkid",
+          "label": "Starboy / RCA Records (Sony)",
+          "bpm": 110,
+          "camelotKey": "8A",
+          "genre": "Afrobeats",
+          "genreTag": "afrobeats",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Velvety late-night Lagos groove (-1 Camelot, 9A→8A)."
+        },
+        {
+          "id": "B",
+          "title": "Every Kind of Way",
+          "artist": "H.E.R.",
+          "label": "MBK / RCA Records (Sony)",
+          "bpm": 96,
+          "camelotKey": "8A",
+          "genre": "R&B",
+          "genreTag": "rnb",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Direct nod to MINA 47:09 slowing gracefully into soulful late-evening R&B."
+        }
+      ]
     },
     {
-      "id": "trk-25",
+      "id": "trk-24",
       "title": "Joro",
       "artist": "Wizkid",
       "label": "Starboy / RCA Records (Sony)",
       "genre": "Afrobeats",
+      "genreTag": "afrobeats",
       "bpm": 110,
       "camelotKey": "8A",
       "camelot": "8A",
@@ -534,16 +1324,51 @@
       "durationSec": 262,
       "cueOutBar": 64,
       "clearance": "twitch_dj_catalog",
-      "bridgeNote": "Velvety late-night Lagos groove; blend Kaytranada's crisp drums softly over the final 8-bar instrumental fade and swap bass smoothly on bar 5.",
-      "transitionSfx": "transition_sweep",
-      "file": "/tracks/joro.mp3"
+      "file": "/tracks/joro.mp3",
+      "unlockAtIso": "2026-12-30T23:55:00Z",
+      "slotTimeEst": "6:55 PM EST",
+      "spineRef": {
+        "source": "mina_playgrnd_spine",
+        "chapterId": "ch7",
+        "videoTimestamp": "49:16-51:50",
+        "verifiedMinaRef": "Pony Party (esentrik) -> do what i say (esentrik)",
+        "genreTag": "afrobeats"
+      },
+      "bridgeNote": "Velvety Lagos groove; layer crisp drums softly over the final 8-bar instrumental fade and swap bass smoothly on bar 5.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "10% (feat. Kali Uchis)",
+          "artist": "Kaytranada",
+          "label": "RCA Records (Sony)",
+          "bpm": 108,
+          "camelotKey": "7A",
+          "genre": "R&B / Groove House",
+          "genreTag": "rnb",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Warm -1 Camelot glide (8A→7A) uniting R&B & Montreal groove."
+        },
+        {
+          "id": "B",
+          "title": "Free Mind",
+          "artist": "Tems",
+          "label": "Leading Vibe / RCA Records (Sony)",
+          "bpm": 105,
+          "camelotKey": "7B",
+          "genre": "R&B / Afrobeats",
+          "genreTag": "rnb",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Emotional full-circle callback to our 5:00 PM opener with Tems."
+        }
+      ]
     },
     {
-      "id": "trk-26",
+      "id": "trk-25",
       "title": "10% (feat. Kali Uchis)",
       "artist": "Kaytranada",
       "label": "RCA Records (Sony)",
       "genre": "R&B / Groove House",
+      "genreTag": "rnb",
       "bpm": 108,
       "camelotKey": "7A",
       "camelot": "7A",
@@ -555,51 +1380,309 @@
       "durationSec": 186,
       "cueOutBar": 48,
       "clearance": "twitch_dj_catalog",
-      "bridgeNote": "Open warm relative major glow (7A->7B) as tempo eases 108->105 BPM; pull lows -45% for Jen's 2027 gratitude toast before bringing Tems full-circle.",
-      "transitionSfx": "transition_sweep",
-      "file": "/tracks/ten_percent.mp3"
+      "file": "/tracks/ten_percent.mp3",
+      "unlockAtIso": "2026-12-31T00:00:00Z",
+      "slotTimeEst": "7:00 PM EST",
+      "spineRef": {
+        "source": "mina_playgrnd_spine",
+        "chapterId": "ch7",
+        "videoTimestamp": "51:50-54:04",
+        "verifiedMinaRef": "Take U Down — TrippyTurtle -> 53:54 clean outro",
+        "genreTag": "rnb"
+      },
+      "bridgeNote": "MINA spine closer (7:00 PM EST): pull lows -45% for Jen's toast before handing off to the extended NYE 2027 countdown relay.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "Free Mind",
+          "artist": "Tems",
+          "label": "Leading Vibe / RCA Records (Sony)",
+          "bpm": 105,
+          "camelotKey": "7B",
+          "genre": "R&B / Afrobeats",
+          "genreTag": "rnb",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Warm relative major bloom (7A→7B) setting the mood for global countdown hours."
+        },
+        {
+          "id": "B",
+          "title": "Mutt",
+          "artist": "Leon Thomas",
+          "label": "EZMNY / Motown Records (UMG)",
+          "bpm": 102,
+          "camelotKey": "6B",
+          "genre": "R&B",
+          "genreTag": "rnb",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Matches MINA 41:51 standout guitar R&B vibe to close the launch chapter."
+        }
+      ]
     },
     {
-      "id": "trk-27",
+      "id": "trk-26",
       "title": "Free Mind",
       "artist": "Tems",
       "label": "Leading Vibe / RCA Records (Sony)",
       "genre": "R&B / Afrobeats",
+      "genreTag": "rnb",
       "bpm": 105,
       "camelotKey": "7B",
       "camelot": "7B",
       "energy": 5,
-      "energyLabel": "After-Hours",
-      "phase": "afterhours",
+      "energyLabel": "NYE Eve Kickoff",
+      "phase": "nye_countdown",
       "stage": "landing",
       "role": "similar",
       "durationSec": 247,
       "cueOutBar": 64,
       "clearance": "twitch_dj_catalog",
-      "bridgeNote": "Full-circle emotional callback to Track 1; let Tems's final chorus resolve into reverb and ease into Leon Thomas's soulful 102 BPM closer.",
-      "transitionSfx": "transition_sweep",
-      "file": "/tracks/free_mind.mp3"
+      "file": "/tracks/free_mind.mp3",
+      "unlockAtIso": "2026-12-31T22:00:00Z",
+      "slotTimeEst": "Dec 31 · 5:00 PM EST",
+      "spineRef": {
+        "source": "extended_nye_arc",
+        "genreTag": "rnb"
+      },
+      "bridgeNote": "24-hour milestone callback to our Dec 30 5:00 PM opener. Ease Tems's final chorus through warm reverb into Lagos midnight / London twilight.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "Mutt",
+          "artist": "Leon Thomas",
+          "label": "EZMNY / Motown Records (UMG)",
+          "bpm": 102,
+          "camelotKey": "6B",
+          "genre": "R&B",
+          "genreTag": "rnb",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Silky guitar R&B pocket keeping the room cozy as cities cross 2027."
+        },
+        {
+          "id": "B",
+          "title": "Breathe (feat. Blu Cantrell)",
+          "artist": "Sean Paul",
+          "label": "VP / Atlantic Records (WMG)",
+          "bpm": 95,
+          "camelotKey": "6A",
+          "genre": "Hip-Hop / Dancehall",
+          "genreTag": "hiphop",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Early party kick if global chat votes to heat up the NYE Eve floor early."
+        }
+      ]
     },
     {
-      "id": "trk-28",
+      "id": "trk-27",
       "title": "Mutt",
       "artist": "Leon Thomas",
       "label": "EZMNY / Motown Records (UMG)",
       "genre": "R&B",
+      "genreTag": "rnb",
       "bpm": 102,
       "camelotKey": "6B",
       "camelot": "6B",
-      "energy": 4,
-      "energyLabel": "After-Hours",
-      "phase": "afterhours",
-      "stage": "landing",
+      "energy": 5,
+      "energyLabel": "Global Relay",
+      "phase": "nye_countdown",
+      "stage": "groove",
       "role": "contrasting",
       "durationSec": 193,
       "cueOutBar": 48,
       "clearance": "twitch_dj_catalog",
-      "bridgeNote": "Closing 2027 landing: ride warm guitar/R&B pocket, gently roll off highs with low-pass filter on final 8 bars as Team Blue signs off Happy New Year 2027.",
-      "transitionSfx": "crowd_swell",
-      "file": "/tracks/mutt.mp3"
+      "file": "/tracks/mutt.mp3",
+      "unlockAtIso": "2027-01-01T01:00:00Z",
+      "slotTimeEst": "Dec 31 · 8:00 PM EST",
+      "spineRef": {
+        "source": "extended_nye_arc",
+        "genreTag": "rnb"
+      },
+      "bridgeNote": "Lagos/Paris/London midnight already lit up on the terminal board; keep vocal room crisp for Jen's shoutouts before stepping BPM toward EST peak.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "Kante (feat. Fave)",
+          "artist": "Davido",
+          "label": "DMW / Columbia Records (Sony)",
+          "bpm": 112,
+          "camelotKey": "7B",
+          "genre": "Afrobeats / Amapiano",
+          "genreTag": "amapiano",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Uplifting +1 Camelot jump (6B→7B) kicking off the final 4-hour climb."
+        },
+        {
+          "id": "B",
+          "title": "Show Me Love",
+          "artist": "Robin S.",
+          "label": "Big Beat / Atlantic Records (WMG)",
+          "bpm": 120,
+          "camelotKey": "7A",
+          "genre": "Groove House",
+          "genreTag": "afrohouse",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Timeless NYE club anthem throwing straight back into house energy."
+        }
+      ]
+    },
+    {
+      "id": "trk-28",
+      "title": "Kante (feat. Fave)",
+      "artist": "Davido",
+      "label": "DMW / Columbia Records (Sony)",
+      "genre": "Afrobeats / Amapiano",
+      "genreTag": "amapiano",
+      "bpm": 112,
+      "camelotKey": "7B",
+      "camelot": "7B",
+      "energy": 8,
+      "energyLabel": "EST Peak Ramp",
+      "phase": "nye_countdown",
+      "stage": "peak",
+      "role": "complementary",
+      "durationSec": 194,
+      "cueOutBar": 48,
+      "clearance": "twitch_dj_catalog",
+      "file": "/tracks/kante.mp3",
+      "unlockAtIso": "2027-01-01T03:00:00Z",
+      "slotTimeEst": "Dec 31 · 10:00 PM EST",
+      "spineRef": {
+        "source": "extended_nye_arc",
+        "genreTag": "amapiano"
+      },
+      "bridgeNote": "2 hours to EST Midnight: drive the log-drum energy upward cleanly with an 8-bar EQ blend into final Afro-House sprint.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "Sungba (Remix) [feat. Burna Boy]",
+          "artist": "Asake",
+          "label": "YBNL Nation / EMPIRE",
+          "bpm": 118,
+          "camelotKey": "8B",
+          "genre": "Afrobeats / Amapiano",
+          "genreTag": "amapiano",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "High-voltage +1 Camelot EMPIRE anthem keeping the dancefloor electric."
+        },
+        {
+          "id": "B",
+          "title": "Passionfruit",
+          "artist": "Drake",
+          "label": "OVO Sound / Republic Records (UMG)",
+          "bpm": 112,
+          "camelotKey": "8B",
+          "genre": "R&B / House",
+          "genreTag": "afrohouse",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Hypnotic matched-BPM 112 groove bridging smoothly toward Midnight."
+        }
+      ]
+    },
+    {
+      "id": "trk-29",
+      "title": "Massive",
+      "artist": "Drake",
+      "label": "OVO Sound / Republic Records (UMG)",
+      "genre": "Groove House / Afro-House",
+      "genreTag": "afrohouse",
+      "bpm": 125,
+      "camelotKey": "11B",
+      "camelot": "11B",
+      "energy": 10,
+      "energyLabel": "NYE DROP",
+      "phase": "nye_countdown",
+      "stage": "peak",
+      "role": "similar",
+      "durationSec": 336,
+      "cueOutBar": 88,
+      "clearance": "twitch_dj_catalog",
+      "file": "/tracks/massive.mp3",
+      "unlockAtIso": "2027-01-01T04:55:00Z",
+      "slotTimeEst": "Dec 31 · 11:55 PM EST",
+      "spineRef": {
+        "source": "extended_nye_arc",
+        "genreTag": "afrohouse"
+      },
+      "bridgeNote": "12:00 AM EST · NYE 2027 DROP: pull lows -60% at 11:59:45 for Jen's live 10..1 voice countdown ONLY (no horns/SFX), then restore full sub-bass cleanly on beat 1 at 00:00:00 EST!",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "Lady (Hear Me Tonight)",
+          "artist": "Modjo",
+          "label": "Barclay / Universal Music Group (UMG)",
+          "bpm": 126,
+          "camelotKey": "11A",
+          "genre": "Groove House",
+          "genreTag": "afrohouse",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Classic euphoric post-midnight singalong (11B→11A relative minor)."
+        },
+        {
+          "id": "B",
+          "title": "Be Without You (Moto Blanco Remix)",
+          "artist": "Mary J. Blige",
+          "label": "Geffen / UMG",
+          "bpm": 125,
+          "camelotKey": "11B",
+          "genre": "R&B / House",
+          "genreTag": "rnb",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Exact 125 BPM & 11B key uplifting vocal-house toast into 2027."
+        }
+      ],
+      "isMidnightDrop": true
+    },
+    {
+      "id": "trk-30",
+      "title": "Show Me Love",
+      "artist": "Robin S.",
+      "label": "Big Beat / Atlantic Records (WMG)",
+      "genre": "Groove House",
+      "genreTag": "afrohouse",
+      "bpm": 120,
+      "camelotKey": "11A",
+      "camelot": "11A",
+      "energy": 8,
+      "energyLabel": "2027 First Groove",
+      "phase": "nye_countdown",
+      "stage": "landing",
+      "role": "contrasting",
+      "durationSec": 266,
+      "cueOutBar": 64,
+      "clearance": "twitch_dj_catalog",
+      "file": "/tracks/show_me_love.mp3",
+      "unlockAtIso": "2027-01-01T05:30:00Z",
+      "slotTimeEst": "Jan 1 · 12:30 AM EST",
+      "spineRef": {
+        "source": "extended_nye_arc",
+        "genreTag": "afrohouse"
+      },
+      "bridgeNote": "First celebratory groove of 2027: let the iconic organ bass breathe, gently rolling highs down with a soft low-pass filter as Team Blue signs off.",
+      "voteBranches": [
+        {
+          "id": "A",
+          "title": "Wait For U (feat. Drake & Tems)",
+          "artist": "Future",
+          "label": "Freebandz / Epic Records (Sony)",
+          "bpm": 83,
+          "camelotKey": "10A",
+          "genre": "Hip-Hop / R&B",
+          "genreTag": "hiphop",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Half-time velvet sunrise closer bringing Tems full-circle into 2027."
+        },
+        {
+          "id": "B",
+          "title": "Come Closer (feat. Drake)",
+          "artist": "Wizkid",
+          "label": "Starboy / RCA Records (Sony)",
+          "bpm": 100,
+          "camelotKey": "10B",
+          "genre": "Afrobeats",
+          "genreTag": "afrobeats",
+          "clearance": "twitch_dj_catalog",
+          "whyItFits": "Warm Lagos-to-Toronto fade-out for happy post-midnight replay vibes."
+        }
+      ]
     }
   ]
 }

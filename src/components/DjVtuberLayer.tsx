@@ -2,11 +2,11 @@ import { useEffect, useRef } from 'react';
 import { animate } from 'animejs';
 import type { AudioLevels } from '../engine/AudioVoiceEngine';
 import type { TurntableStage3D, VTuberRect } from '../engine/TurntableStage3D';
+import { inferGenreKey, resolveGenreActionFrame } from '../engine/genreActions';
 import {
   SPIDERVERSE_FRAME_KEYS,
   SPIDERVERSE_FRAME_URLS,
   resolveClipFrame,
-  type DjClipId,
 } from '../engine/spiderversePack';
 import type { Expression, HostId, StageState } from '../engine/types';
 
@@ -34,14 +34,6 @@ export const HOST_ASSETS: Record<Exclude<HostId, 'team_blue_girl'>, LegacyHostAs
 
 const LEGACY_HOSTS = Object.keys(HOST_ASSETS) as Array<Exclude<HostId, 'team_blue_girl'>>;
 const EXPRESSIONS: Expression[] = ['idle', 'talking', 'hype'];
-const AUTO_ROTATION: DjClipId[] = [
-  'IDLE_GROOVE',
-  'CUE_MIX',
-  'IDLE_GROOVE',
-  'SCRATCH_LEFT',
-  'IDLE_GROOVE',
-  'SCRATCH_RIGHT',
-];
 
 // 1:1 square anchor so wide-arm Spider-Verse poses (shatter_boom, nye_celebrate) never clip
 const BASE_H = 1000;
@@ -57,10 +49,11 @@ interface Props {
  * Layered 2.5D VTuber anchored to the world-space plane behind the 3D decks.
  *
  * For `team_blue_girl` (default Lead DJ — **Team Blue Kitsune**), drives the full
- * **25-state Static-Mask Spider-Verse Pack**:
- *  - Static porcelain Kitsune mask eliminates mouth lip-sync and eye blinking
- *  - Calm masked-DJ hand-gesture cadence while speaking
- *  - Beat-quantized groove, headphone cue & knob mixing, and left/right scratch loops
+ * **Static-Mask Spider-Verse Pack** mapped to MINA long-hold genre choreography:
+ *  - Static porcelain Kitsune mask: ZERO facial expression switching, ZERO mouth lip-sync, ZERO blinking
+ *  - Calm masked-DJ hand-gesture `TALK_CYCLE` while Jen's Fish Audio voice speaks
+ *  - Auto-choreography driven by `inferGenreKey(track.genre)` + `resolveGenreActionFrame(...)`
+ *    (`Amapiano`, `Afrobeats`, `R&B`, `Hip-Hop`, `Afro-House`)
  *  - Prepared reaction one-shots (vinyl hold, shatter coil->boom, whoa, laugh, smirk, etc.)
  *  - Single `.is-active` frame class + eager sync decode (zero ghosting, zero blank swaps)
  *  - 12 fps "animate on twos" stepped rhythm, volume-preserving beat squash-and-stretch,
@@ -80,6 +73,7 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
     actionClip: state.actionClip,
     speech: state.speech,
     bpm: state.nowPlaying?.track.bpm ?? 115,
+    genre: state.nowPlaying?.track.genre,
     shoutoutAt: state.shoutout?.ts ?? 0,
   });
   live.current.host = state.host;
@@ -87,6 +81,7 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
   live.current.actionClip = state.actionClip;
   live.current.speech = state.speech;
   live.current.bpm = state.nowPlaying?.track.bpm ?? 115;
+  live.current.genre = state.nowPlaying?.track.genre;
   live.current.shoutoutAt = state.shoutout?.ts ?? 0;
 
   // Quick pop when switching hosts
@@ -147,7 +142,7 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
       const L = getLevels();
       const t = now / 1000;
       const wallNow = Date.now();
-      const { host, expression, actionClip, speech, bpm, shoutoutAt } = live.current;
+      const { host, expression, actionClip, speech, bpm, genre, shoutoutAt } = live.current;
 
       if (host !== lastHost) {
         clearAllActive();
@@ -160,9 +155,10 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
       let motionIntensity = 1;
 
       if (host === 'team_blue_girl') {
+        // Static porcelain Kitsune mask: ZERO facial expression switching, ZERO blinking, ZERO lip-sync.
         // Priority: 1. Major event clip (shatter/vinyl) -> 2. Explicit actionClip ->
-        //           3. Calm masked-DJ speaking gestures -> 4. expression hype ->
-        //           5. Auto-Choreography Director (10s rotation)
+        //           3. Calm masked-DJ hand-gesture TALK_CYCLE while Jen voice speaks ->
+        //           4. Genre-matched MINA long-hold choreography (`resolveGenreActionFrame`)
         let frameKey = 'idle_groove_1';
         const isPriorityEvent = actionClip && (actionClip.clip === 'SHATTER_REACT' || actionClip.clip === 'VINYL_SWAP');
         const speechDuration = speech ? Math.max(4500, speech.text.length * 62) : 0;
@@ -179,23 +175,17 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
           frameKey = s.frameKey;
           rgbHit = s.rgbHit;
           motionIntensity = actionClip.clip === 'DROP_HYPE' || actionClip.clip === 'NYE_CELEBRATE' ? 1.5 : 1.15;
-        } else if (speechActive || L.isSpeaking || expression === 'talking') {
+        } else if (speechActive || L.isSpeaking) {
           const talkElapsed = speechActive ? speechElapsed : now;
           const s = resolveClipFrame('TALK_CYCLE', talkElapsed, bpm);
           frameKey = s.frameKey;
           motionIntensity = 1.15;
-        } else if (expression === 'hype') {
-          const s = resolveClipFrame('DROP_HYPE', now, bpm);
+        } else {
+          // Genre-mapped MINA choreography auto-runs continuously while idle/grooving
+          const genreKey = inferGenreKey(genre);
+          const s = resolveGenreActionFrame(genreKey, now, bpm);
           frameKey = s.frameKey;
           rgbHit = s.rgbHit;
-          motionIntensity = 1.5;
-        } else {
-          // Auto-Choreography Director: rotate smoothly every 10s through groove, cue/mix, and scratches
-          const slot = Math.floor(t / 10) % AUTO_ROTATION.length;
-          const autoClip = AUTO_ROTATION[slot];
-          const slotElapsed = (t % 10) * 1000;
-          const s = resolveClipFrame(autoClip, slotElapsed, bpm);
-          frameKey = s.frameKey;
         }
 
         // Brief RGB split on fresh 5× Power Vote shoutouts

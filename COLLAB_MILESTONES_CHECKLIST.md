@@ -10,9 +10,14 @@ Matching `1m1stories-web` collaboration workflow:
 - [x] **Milestone 6**: NYE 2027 **Split-Flap Terminal** venue (`?venue=split_flap_terminal`, default) with `DEPARTING 2026` / `ARRIVING 2027` boards, live city-midnight checkpoints, snowfall, and golden fireworks gated strictly to `00:00`.
 - [x] **Milestone 7**: `?obs=1` / `?autoplay=1` clean OBS mode (hides the `Click to start audio` pill).
 - [x] **Milestone 8**: 28-track NYE 2027 playlist (4 energy phases, BPM/Camelot ±1 flow, bridge notes) + `/playlist` flowchart page (`public/tracks/playlist_flowchart.json`).
-- [x] **Milestone 9**: DJ transition/bridging engine (dual-deck HPF/LPF sweeps + equal-power crossfade, 8-cue Drive-sourced SFX pack in `public/sfx/` with procedural fallbacks, `/control` SFX pads).
+- [x] **Milestone 9**: DJ transition/bridging engine (dual-deck HPF/LPF sweeps + equal-power crossfade). *Superseded by Milestone 15: the SFX pack/pads no longer reach the master output.*
 - [x] **Milestone 10**: Host voice via 1m1stories.com Fish Audio **Jen** TTS proxy (`POST /api/live-stage/tts`, founder/Pro/`M1_MCP_TOKEN` auth; falls back to `VITE_FISH_AUDIO_URL` -> Web Speech). Founder-only R2 vault at `/api/live-stage/r2` (`dezock-stage/` prefix).
 - [x] **Milestone 11**: Production deploy on Cloudflare Pages (SPA routing) — see live URLs below.
+- [x] **Milestone 13**: Twitch handle fixed to **`dezo_ck_`** (`https://www.twitch.tv/dezo_ck_`) across the stage bot (`TWITCH_CHANNEL`), README, `.env.example`, `/control` + `/playlist` links, and the `1m1stories.com/c/dezock` Twitch embed (`channel=dezo_ck_`, parents `1m1stories.com`/`www.1m1stories.com`). No stale `twitch.tv/dezock` references remain.
+- [x] **Milestone 14**: MINA *Playgrnd Series* audio spine (7 timestamped chapters) + **time-unlocking branching flowchart** (`playlist_flowchart.json` v2.0, 30 slots, `playlist.json` v3.0): slots unlock by wall clock (`Date.now() >= Date.parse(unlockAtIso)`) from **5:00 PM EST Dec 30 2026** (`2026-12-30T22:00:00Z`) through the **12:00 AM EST NYE 2027 drop**; every slot carries a 5x A/B vote branch. Mirrored to `1m1stories-web/public/data/dezock_playlist_flowchart.json`.
+- [x] **Milestone 15**: **Voice + music only on Twitch audio.** `AudioVoiceEngine` master carries only deck music (equal-power A/B crossfade) and Fish Audio **Jen** voice (music ducking). The SFX bus, manifest loading and all airhorn/riser/crowd/vinyl-brake/braam synths were removed; `playSfx`/`loadSfxManifest` are silent no-ops.
+- [x] **Milestone 16**: MINA long-hold **genre action pack** spec (`src/engine/genreActions.ts`, 11 timestamped sequences, e.g. `0:43-0:48` Amapiano, `1:40-2:00` R&B, `2:06-2:18` Afrobeats, up to the `53:14-53:28` NYE peak) with static-mask Nano Banana prompts and a drop-in pack path `/assets/packs/kitsune_mina_genre/<actionId>/`. Kitsune keeps a static mask (no lip-sync / blink / expression controls).
+- [x] **Milestone 17**: Clean **Producer Control Deck** (`/control`: Speak as Kitsune, DJ moves & venue shatter, 5-min battle controls, setlist; token/camera/host/dry-run/event log in a collapsed Advanced drawer; no SFX pads, no expression buttons) and 1m1stories **Studio Live DJ Console** + flagship `/c/dezock` page (NYE countdown, Twitch embed, 5x voting panel, clock-unlocking flowchart).
 - [ ] **Milestone 12**: Live OBS Browser Source dry run & end-to-end voting simulation on the production URL (run before 5 PM).
 
 ## Live production URLs (Cloudflare Pages, HTTPS)
@@ -23,11 +28,13 @@ Matching `1m1stories-web` collaboration workflow:
 - Demo votes: https://dezock-vtuber-stage.pages.dev/?demo=1
 
 ## Twitch DJ Program clearance flags
-24 tracks are `twitch_dj_catalog` (major/indie labels in the Twitch DJ Program — live-only, mute the VOD track). **4 tracks are `verify_twitch_catalog`** and must be checked in Twitch's catalog before going live (or swapped): `#10 Tanzania`, `#11 Abalele`, `#16 Move`, `#24 Mnike`.
+26 of 30 slots are `twitch_dj_catalog` (major/indie labels in the Twitch DJ Program — live-only, mute the VOD track). **4 tracks are `verify_twitch_catalog`** and must be checked in Twitch's catalog before going live (or swapped): `#10 Tanzania`, `#11 Abalele`, `#16 Move`, `#23 Mnike`.
 
 ## Collaborator takeover checklist
 1. `npm ci && npm run typecheck && npm run build`; local dev `npm run dev`.
 2. In OBS add a Browser Source: `https://dezock-vtuber-stage.pages.dev/?obs=1`, 1920x1080, 60fps; keep "Control audio via OBS" on and record local split tracks (VODs are disabled under the DJ Program).
 3. Open `/control` on the host machine; the host voice uses `https://1m1stories.com/api/live-stage/tts` (Fish Audio Jen). **No secret is baked into the frontend bundle**: authenticate by opening `/control#token=<M1_MCP_TOKEN or m1_live_...>` once (stored in `localStorage`, stripped from the URL) or sign in as founder on 1m1stories.com (cookie auth via CORS credentials).
 4. Redeploy: `npm run build && npx wrangler pages deploy dist --project-name dezock-vtuber-stage --branch main` (needs `CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_API_TOKEN`; never commit them).
-5. Before 5 PM: verify the 4 `verify_twitch_catalog` tracks, test `/?demo=1`, confirm `/control` shows `Fish Audio · Jen`.
+5. Redeploy build flag: `VITE_M1_API_BASE=https://1m1stories.com npm run build` (never bake a token in).
+6. Twitch audio rule: do not re-add SFX to the master bus — only deck music + Jen voice. Time-unlocking data lives in `public/tracks/playlist_flowchart.json` (keep the 1m1stories mirror in sync); MINA genre action frames go in `/assets/packs/kitsune_mina_genre/`.
+7. Before 5 PM EST: verify the 4 `verify_twitch_catalog` tracks, test `/?demo=1`, confirm `/control` shows `Fish Audio · Jen`.
