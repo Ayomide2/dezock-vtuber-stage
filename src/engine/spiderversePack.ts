@@ -33,7 +33,19 @@ export type SpiderverseStateKey =
   | 'react_point_qr'
   | 'shatter_coil'
   | 'shatter_boom'
-  | 'nye_celebrate';
+  | 'nye_celebrate'
+  | 'amapiano_action_1_f01'
+  | 'amapiano_action_1_f02'
+  | 'amapiano_action_1_f03'
+  | 'amapiano_action_1_f04'
+  | 'amapiano_action_1_f05'
+  | 'amapiano_action_1_f06'
+  | 'rnb_action_1_f01'
+  | 'rnb_action_1_f02'
+  | 'rnb_action_1_f03'
+  | 'rnb_action_1_f04'
+  | 'rnb_action_1_f05'
+  | 'rnb_action_1_f06';
 
 export type DjClipId =
   | 'IDLE_GROOVE'
@@ -81,6 +93,8 @@ export const DJ_CLIP_BY_ID: Partial<Record<DjClipId, DjClipMeta>> = Object.fromE
   DJ_CLIP_LIST.map((m) => [m.id, m]),
 );
 
+const MINA_GENRE_BASE = '/assets/packs/kitsune_mina_genre';
+
 const STATE_FILES: Record<SpiderverseStateKey, string> = {
   idle_groove_1: `${PACK_BASE}/idle_groove_1.png`,
   idle_groove_2: `${PACK_BASE}/idle_groove_2.png`,
@@ -107,9 +121,21 @@ const STATE_FILES: Record<SpiderverseStateKey, string> = {
   shatter_coil: `${PACK_BASE}/shatter_coil.png`,
   shatter_boom: `${PACK_BASE}/shatter_boom.png`,
   nye_celebrate: `${PACK_BASE}/nye_celebrate.png`,
+  amapiano_action_1_f01: `${MINA_GENRE_BASE}/amapiano_action_1/frame_01.png`,
+  amapiano_action_1_f02: `${MINA_GENRE_BASE}/amapiano_action_1/frame_02.png`,
+  amapiano_action_1_f03: `${MINA_GENRE_BASE}/amapiano_action_1/frame_03.png`,
+  amapiano_action_1_f04: `${MINA_GENRE_BASE}/amapiano_action_1/frame_04.png`,
+  amapiano_action_1_f05: `${MINA_GENRE_BASE}/amapiano_action_1/frame_05.png`,
+  amapiano_action_1_f06: `${MINA_GENRE_BASE}/amapiano_action_1/frame_06.png`,
+  rnb_action_1_f01: `${MINA_GENRE_BASE}/rnb_action_1/frame_01.png`,
+  rnb_action_1_f02: `${MINA_GENRE_BASE}/rnb_action_1/frame_02.png`,
+  rnb_action_1_f03: `${MINA_GENRE_BASE}/rnb_action_1/frame_03.png`,
+  rnb_action_1_f04: `${MINA_GENRE_BASE}/rnb_action_1/frame_04.png`,
+  rnb_action_1_f05: `${MINA_GENRE_BASE}/rnb_action_1/frame_05.png`,
+  rnb_action_1_f06: `${MINA_GENRE_BASE}/rnb_action_1/frame_06.png`,
 };
 
-/** Complete flat map of all 25 preloaded Kitsune DJ Spider-Verse frame URLs keyed by state id. */
+/** Complete flat map of all 37 preloaded Kitsune DJ Spider-Verse frame URLs keyed by state id. */
 export const SPIDERVERSE_FRAME_URLS: Record<string, string> = { ...STATE_FILES };
 
 export const SPIDERVERSE_FRAME_KEYS = Object.keys(SPIDERVERSE_FRAME_URLS);
