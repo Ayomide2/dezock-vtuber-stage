@@ -4,6 +4,12 @@ import { REMOTE_URL, TTS_URL, hasStageToken, newCommandId, postCommand, setStage
 import { initialState } from '../engine/stageStore';
 import { DJ_CLIP_LIST } from '../engine/spiderversePack';
 import {
+  HOST_SCRIPT_LINES,
+  SCRIPT_CATEGORIES,
+  type HostScriptLine,
+  type ScriptCategoryId,
+} from '../engine/hostScripts';
+import {
   HOST_LABEL,
   SOURCE_LABEL,
   VENUE_LABEL,
@@ -56,6 +62,7 @@ export function ControlDeckPage() {
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [tokenInput, setTokenInput] = useState('');
   const [tokenSaved, setTokenSaved] = useState(() => hasStageToken());
+  const [scriptTab, setScriptTab] = useState<ScriptCategoryId>('launch');
   const [log, setLog] = useState<string[]>([]);
   const [, setClockTick] = useState(0);
   const lastSeen = useRef(0);
@@ -136,6 +143,26 @@ export function ControlDeckPage() {
     send({ type: 'say', text: trimmed, mood, speak }, speak ? `speak (${mood})` : `caption (${mood})`);
     setText('');
   };
+
+  const speakScriptLine = (line: HostScriptLine) => {
+    if (line.clip) {
+      send({ type: 'playClip', clip: line.clip }, `move: ${line.clip}`);
+    }
+    send(
+      { type: 'say', text: line.text, mood: line.mood, speak },
+      speak ? `script (${line.label})` : `caption (${line.label})`,
+    );
+  };
+
+  const loadScriptLine = (line: HostScriptLine) => {
+    setText(line.text);
+    setMood(line.mood);
+  };
+
+  const visibleScripts = useMemo(
+    () => HOST_SCRIPT_LINES.filter((line) => line.category === scriptTab),
+    [scriptTab],
+  );
 
   const battle = state.battle;
   const now = state.nowPlaying;
@@ -245,6 +272,49 @@ export function ControlDeckPage() {
               <button type="button" className="primary" disabled={!text.trim()} onClick={submitSpeech}>
                 {speak ? 'Speak Live' : 'Show Caption'}
               </button>
+            </div>
+          </div>
+
+          <div className="deck-scripts">
+            <div className="deck-scripts-head">
+              <h3 className="deck-scripts-title">Launch Script &amp; Reusable Lines</h3>
+              <div className="deck-mood-group" role="tablist" aria-label="Script categories">
+                {SCRIPT_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={scriptTab === cat.id}
+                    className={`deck-chip ${scriptTab === cat.id ? 'is-active' : ''}`}
+                    onClick={() => setScriptTab(cat.id)}
+                  >
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="deck-scripts-list">
+              {visibleScripts.map((line) => (
+                <div key={line.id} className="deck-script-row">
+                  <div className="deck-script-copy">
+                    <div className="deck-script-meta">
+                      <span>{line.label}</span>
+                      <span className="deck-script-mood">{line.mood}</span>
+                    </div>
+                    <div className="deck-script-text" title={line.text}>
+                      {line.text}
+                    </div>
+                  </div>
+                  <div className="deck-script-btns">
+                    <button type="button" onClick={() => loadScriptLine(line)}>
+                      Edit
+                    </button>
+                    <button type="button" className="primary" onClick={() => speakScriptLine(line)}>
+                      {speak ? 'Speak' : 'Show'}
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </section>
