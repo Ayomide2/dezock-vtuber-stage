@@ -124,7 +124,7 @@ export type Command =
   | { type: 'startAudio' };
 
 export const HOST_LABEL: Record<HostId, string> = {
-  team_blue_girl: 'Team Blue Girl',
+  team_blue_girl: 'Team Blue Kitsune',
   team_blue_boy: 'Team Blue Boy',
   kyle: 'Kyle',
 };

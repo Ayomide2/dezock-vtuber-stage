@@ -96,11 +96,11 @@ export function ControlDeckPage() {
 
       <div className="deck-grid">
         <section className="panel wide">
-          <h3>Live Host Text (Sentence-Length Lip-Sync)</h3>
+          <h3>Live Host Text (Masked Gesture &amp; Voice)</h3>
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Type what the host says on stream… (mouth opens/closes automatically per word & syllable)"
+            placeholder="Type what the host says on stream… (static Kitsune mask — hands gesture naturally while speaking)"
             rows={3}
             onKeyDown={(e) => {
               if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && text.trim()) {
@@ -135,7 +135,7 @@ export function ControlDeckPage() {
         </section>
 
         <section className="panel wide">
-          <h3>Prepared DJ Dances (Spider-Verse × MINA Loops)</h3>
+          <h3>Prepared DJ Moves (Kitsune Spider-Verse)</h3>
           <div className="btns">
             {DANCE_CLIPS.map((c) => {
               const active = c.id === 'IDLE_GROOVE' ? !state.actionClip : state.actionClip?.clip === c.id;

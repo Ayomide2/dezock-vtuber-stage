@@ -1,0 +1,177 @@
+{
+  "id": "team_blue_kitsune_dj_spiderverse",
+  "displayName": "Team Blue Kitsune DJ (Spider-Verse Static Mask Pack)",
+  "style": "spiderverse",
+  "fpsStep": 12,
+  "states": {
+    "idle_groove_1": "idle_groove_1.png",
+    "idle_groove_2": "idle_groove_2.png",
+    "idle_blink": "idle_blink.png",
+    "talk_mid": "talk_mid.png",
+    "talk_open": "talk_open.png",
+    "talk_smile_open": "talk_smile_open.png",
+    "cue_headphones": "cue_headphones.png",
+    "mix_knobs_1": "mix_knobs_1.png",
+    "mix_knobs_2": "mix_knobs_2.png",
+    "scratch_left_1": "scratch_left_1.png",
+    "scratch_left_2": "scratch_left_2.png",
+    "scratch_right_1": "scratch_right_1.png",
+    "scratch_right_2": "scratch_right_2.png",
+    "vinyl_hold": "vinyl_hold.png",
+    "drop_build": "drop_build.png",
+    "hype_1": "hype_1.png",
+    "hype_2": "hype_2.png",
+    "react_whoa": "react_whoa.png",
+    "react_laugh": "react_laugh.png",
+    "react_smirk": "react_smirk.png",
+    "react_point_battle": "react_point_battle.png",
+    "react_point_qr": "react_point_qr.png",
+    "shatter_coil": "shatter_coil.png",
+    "shatter_boom": "shatter_boom.png",
+    "nye_celebrate": "nye_celebrate.png"
+  },
+  "clips": {
+    "IDLE_GROOVE": {
+      "frames": [
+        "idle_groove_1",
+        "idle_groove_2"
+      ],
+      "loop": true,
+      "mode": "beat_sync",
+      "blinkOverlay": "idle_blink",
+      "fallback": "idle_groove_1"
+    },
+    "TALK_CYCLE": {
+      "frames": [
+        "idle_groove_1",
+        "talk_mid",
+        "talk_open",
+        "talk_smile_open"
+      ],
+      "loop": false,
+      "mode": "syllable_lipsync",
+      "blinkOverlay": "idle_blink",
+      "fallback": "talk_open"
+    },
+    "CUE_MIX": {
+      "frames": [
+        "cue_headphones",
+        "mix_knobs_1",
+        "mix_knobs_2"
+      ],
+      "loop": true,
+      "mode": "beat_sync",
+      "fallback": "idle_groove_1"
+    },
+    "SCRATCH_LEFT": {
+      "frames": [
+        "scratch_left_1",
+        "scratch_left_2"
+      ],
+      "loop": true,
+      "mode": "half_beat",
+      "fallback": "idle_groove_1"
+    },
+    "SCRATCH_RIGHT": {
+      "frames": [
+        "scratch_right_1",
+        "scratch_right_2"
+      ],
+      "loop": true,
+      "mode": "half_beat",
+      "fallback": "idle_groove_1"
+    },
+    "VINYL_SWAP": {
+      "frames": [
+        "vinyl_hold",
+        "drop_build",
+        "hype_1",
+        "hype_2"
+      ],
+      "loop": false,
+      "mode": "sequence",
+      "fallback": "hype_1"
+    },
+    "DROP_HYPE": {
+      "frames": [
+        "drop_build",
+        "hype_1",
+        "hype_2"
+      ],
+      "loop": true,
+      "mode": "beat_sync",
+      "fallback": "hype_1"
+    },
+    "SHATTER_REACT": {
+      "frames": [
+        "shatter_coil",
+        "shatter_boom"
+      ],
+      "loop": false,
+      "mode": "anticipation_payoff",
+      "fallback": "hype_1"
+    },
+    "REACT_WHOA": {
+      "frames": [
+        "react_whoa"
+      ],
+      "loop": false,
+      "mode": "hold_return",
+      "durationMs": 2400,
+      "fallback": "hype_1"
+    },
+    "REACT_LAUGH": {
+      "frames": [
+        "react_laugh",
+        "idle_groove_2"
+      ],
+      "loop": false,
+      "mode": "hold_return",
+      "durationMs": 2600,
+      "fallback": "talk_smile_open"
+    },
+    "REACT_SMIRK": {
+      "frames": [
+        "react_smirk"
+      ],
+      "loop": false,
+      "mode": "hold_return",
+      "durationMs": 2200,
+      "fallback": "idle_groove_1"
+    },
+    "REACT_POINT_BATTLE": {
+      "frames": [
+        "react_point_battle"
+      ],
+      "loop": false,
+      "mode": "hold_return",
+      "durationMs": 3200,
+      "fallback": "talk_smile_open"
+    },
+    "REACT_POINT_QR": {
+      "frames": [
+        "react_point_qr"
+      ],
+      "loop": false,
+      "mode": "hold_return",
+      "durationMs": 3200,
+      "fallback": "talk_smile_open"
+    },
+    "NYE_CELEBRATE": {
+      "frames": [
+        "nye_celebrate",
+        "hype_1",
+        "hype_2"
+      ],
+      "loop": true,
+      "mode": "beat_sync",
+      "fallback": "hype_1"
+    }
+  },
+  "venues": {
+    "concert_stage": "venues/concert_stage.jpg",
+    "midnight_rooftop": "venues/midnight_rooftop.jpg"
+  },
+  "sheetFrames": {},
+  "canvasSize": 768
+}

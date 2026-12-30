@@ -338,7 +338,7 @@ export class StageController {
     this.store.set({ shoutout: { id: this.idSeq++, handle: clean, ts: Date.now() } });
     this.flashExpression('hype', 2800);
     if (!s.swapping && !s.sceneTransition) {
-      const clip: DjClipId = this.voteFlip++ % 2 === 0 ? 'REACT_WHOA' : 'DROP_LAUNCH';
+      const clip: DjClipId = this.voteFlip++ % 2 === 0 ? 'REACT_WHOA' : 'DROP_HYPE';
       this.triggerClip(clip, clip === 'REACT_WHOA' ? 2400 : 3200);
     }
     const now = Date.now();

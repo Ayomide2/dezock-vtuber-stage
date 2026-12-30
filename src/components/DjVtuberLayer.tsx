@@ -5,9 +5,8 @@ import type { TurntableStage3D, VTuberRect } from '../engine/TurntableStage3D';
 import {
   SPIDERVERSE_FRAME_KEYS,
   SPIDERVERSE_FRAME_URLS,
-  buildLipSyncTimeline,
   resolveClipFrame,
-  type LipSyncTimeline,
+  type DjClipId,
 } from '../engine/spiderversePack';
 import type { Expression, HostId, StageState } from '../engine/types';
 
@@ -35,8 +34,16 @@ export const HOST_ASSETS: Record<Exclude<HostId, 'team_blue_girl'>, LegacyHostAs
 
 const LEGACY_HOSTS = Object.keys(HOST_ASSETS) as Array<Exclude<HostId, 'team_blue_girl'>>;
 const EXPRESSIONS: Expression[] = ['idle', 'talking', 'hype'];
+const AUTO_ROTATION: DjClipId[] = [
+  'IDLE_GROOVE',
+  'CUE_MIX',
+  'IDLE_GROOVE',
+  'SCRATCH_LEFT',
+  'IDLE_GROOVE',
+  'SCRATCH_RIGHT',
+];
 
-// 1:1 square anchor so wide-arm Spider-Verse dance poses (shatter_boom, nye_celebrate, C3) never clip
+// 1:1 square anchor so wide-arm Spider-Verse poses (shatter_boom, nye_celebrate) never clip
 const BASE_H = 1000;
 const BASE_W = 1000;
 
@@ -49,14 +56,15 @@ interface Props {
 /**
  * Layered 2.5D VTuber anchored to the world-space plane behind the 3D decks.
  *
- * For `team_blue_girl` (default Lead DJ), drives the full **43-frame Spider-Verse × MINA
- * Choreography Pack**:
- *  - Deterministic sentence-length & syllable-count lip-sync across pixel-locked Batch 1 visemes
- *  - Beat-quantized 4/6/8-frame dance cycles (ping-pong pocket groove, shoulder-pop sway,
- *    wide-arm wing sway -> one-ear cue, phrase-boundary drop launch)
+ * For `team_blue_girl` (default Lead DJ — **Team Blue Kitsune**), drives the full
+ * **25-state Static-Mask Spider-Verse Pack**:
+ *  - Static porcelain Kitsune mask eliminates mouth lip-sync and eye blinking
+ *  - Calm masked-DJ hand-gesture cadence while speaking
+ *  - Beat-quantized groove, headphone cue & knob mixing, and left/right scratch loops
  *  - Prepared reaction one-shots (vinyl hold, shatter coil->boom, whoa, laugh, smirk, etc.)
- *  - 12 fps "animate on twos" stepped rhythm, auto natural blinks, volume-preserving
- *    beat-synced squash-and-stretch, and RGB chromatic aberration hit punch.
+ *  - Single `.is-active` frame class + eager sync decode (zero ghosting, zero blank swaps)
+ *  - 12 fps "animate on twos" stepped rhythm, volume-preserving beat squash-and-stretch,
+ *    and RGB chromatic aberration hit punch.
  */
 export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -65,7 +73,6 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
   const popRef = useRef<HTMLDivElement>(null);
   const svImgs = useRef<Record<string, HTMLImageElement | null>>({});
   const legacyImgs = useRef<Record<string, HTMLImageElement | null>>({});
-  const lipRef = useRef<{ id: number; startedAt: number; tl: LipSyncTimeline } | null>(null);
 
   const live = useRef({
     host: state.host,
@@ -81,20 +88,6 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
   live.current.speech = state.speech;
   live.current.bpm = state.nowPlaying?.track.bpm ?? 115;
   live.current.shoutoutAt = state.shoutout?.ts ?? 0;
-
-  // Build deterministic lip-sync timeline whenever a new sentence is dispatched
-  useEffect(() => {
-    if (!state.speech) {
-      lipRef.current = null;
-      return;
-    }
-    const excited = state.speech.mood === 'hype' || state.speech.mood === 'celebrate';
-    lipRef.current = {
-      id: state.speech.id,
-      startedAt: state.speech.ts,
-      tl: buildLipSyncTimeline(state.speech.text, excited),
-    };
-  }, [state.speech]);
 
   // Quick pop when switching hosts
   const firstHost = useRef(true);
@@ -115,8 +108,6 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
     let lastHost: HostId | null = null;
     let lastRgb = false;
     let lastRect: VTuberRect | null = null;
-    let nextBlinkAt = performance.now() + 3400;
-    let blinkUntil = 0;
     const rect: VTuberRect = { cx: 0.5, bottom: 0.22, height: 0.8 };
 
     const clearAllActive = () => {
@@ -156,7 +147,7 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
       const L = getLevels();
       const t = now / 1000;
       const wallNow = Date.now();
-      const { host, expression, actionClip, bpm, shoutoutAt } = live.current;
+      const { host, expression, actionClip, speech, bpm, shoutoutAt } = live.current;
 
       if (host !== lastHost) {
         clearAllActive();
@@ -169,66 +160,46 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
       let motionIntensity = 1;
 
       if (host === 'team_blue_girl') {
-        // Priority: 1. Major event clip (shatter/vinyl) -> 2. Active sentence lip-sync ->
-        //           3. Any explicit actionClip -> 4. expression hype/talking -> 5. Auto MINA groove loop
+        // Priority: 1. Major event clip (shatter/vinyl) -> 2. Explicit actionClip ->
+        //           3. Calm masked-DJ speaking gestures -> 4. expression hype ->
+        //           5. Auto-Choreography Director (10s rotation)
         let frameKey = 'idle_groove_1';
         const isPriorityEvent = actionClip && (actionClip.clip === 'SHATTER_REACT' || actionClip.clip === 'VINYL_SWAP');
-        const lip = lipRef.current;
-        const lipElapsed = lip ? wallNow - lip.startedAt : Infinity;
-        const lipActive = !!lip && lipElapsed >= 0 && lipElapsed < lip.tl.totalMs;
+        const speechDuration = speech ? Math.max(4500, speech.text.length * 62) : 0;
+        const speechElapsed = speech ? wallNow - speech.ts : Infinity;
+        const speechActive = !!speech && speechElapsed >= 0 && speechElapsed < speechDuration;
 
         if (isPriorityEvent && actionClip) {
           const s = resolveClipFrame(actionClip.clip, wallNow - actionClip.startedAt, bpm);
           frameKey = s.frameKey;
           rgbHit = s.rgbHit;
           motionIntensity = actionClip.clip === 'SHATTER_REACT' ? 1.65 : 1.25;
-        } else if (lipActive && lip) {
-          frameKey = lip.tl.sample(lipElapsed);
-          motionIntensity = 1.15;
-          // If live voice audio is loud on top, open mouth wide
-          if (L.isSpeaking && L.voice > 0.25 && frameKey === 'idle_groove_1') {
-            frameKey = 'talk_open';
-          }
         } else if (actionClip) {
           const s = resolveClipFrame(actionClip.clip, wallNow - actionClip.startedAt, bpm);
           frameKey = s.frameKey;
           rgbHit = s.rgbHit;
-          motionIntensity = actionClip.clip === 'DROP_LAUNCH' || actionClip.clip === 'NYE_CELEBRATE' ? 1.5 : 1.15;
+          motionIntensity = actionClip.clip === 'DROP_HYPE' || actionClip.clip === 'NYE_CELEBRATE' ? 1.5 : 1.15;
+        } else if (speechActive || L.isSpeaking || expression === 'talking') {
+          const talkElapsed = speechActive ? speechElapsed : now;
+          const s = resolveClipFrame('TALK_CYCLE', talkElapsed, bpm);
+          frameKey = s.frameKey;
+          motionIntensity = 1.15;
         } else if (expression === 'hype') {
-          const s = resolveClipFrame('NYE_CELEBRATE', now, bpm);
+          const s = resolveClipFrame('DROP_HYPE', now, bpm);
           frameKey = s.frameKey;
           rgbHit = s.rgbHit;
-          motionIntensity = 1.55;
-        } else if (expression === 'talking') {
-          const s = resolveClipFrame('TALK_CYCLE', now, bpm);
-          frameKey = s.frameKey;
-          motionIntensity = 1.15;
-        } else if (L.isSpeaking) {
-          if (L.voice > 0.18) {
-            talkOn = true;
-            talkHold = now + 100;
-          } else if (now > talkHold) talkOn = false;
-          frameKey = talkOn ? (L.voice > 0.42 ? 'talk_open' : 'talk_mid') : 'idle_groove_1';
-          motionIntensity = 1.15;
+          motionIntensity = 1.5;
         } else {
-          // Auto-Choreography Director: alternates Cycle A (Pocket Bounce) with Cycle B (Shoulder Sway)
-          const cyclePhase = Math.floor(t / 14) % 3;
-          const autoClip = cyclePhase === 2 ? 'SHOULDER_SWAY' : 'IDLE_GROOVE';
-          const s = resolveClipFrame(autoClip, now, bpm);
+          // Auto-Choreography Director: rotate smoothly every 10s through groove, cue/mix, and scratches
+          const slot = Math.floor(t / 10) % AUTO_ROTATION.length;
+          const autoClip = AUTO_ROTATION[slot];
+          const slotElapsed = (t % 10) * 1000;
+          const s = resolveClipFrame(autoClip, slotElapsed, bpm);
           frameKey = s.frameKey;
         }
 
         // Brief RGB split on fresh 5× Power Vote shoutouts
         if (shoutoutAt > 0 && wallNow - shoutoutAt < 650) rgbHit = true;
-
-        // Auto natural blink (only overlays on pixel-locked neutral frame!)
-        if (now >= nextBlinkAt) {
-          blinkUntil = now + 140;
-          nextBlinkAt = now + 3200 + Math.random() * 2400;
-        }
-        if (frameKey === 'idle_groove_1' && now < blinkUntil) {
-          frameKey = 'idle_blink';
-        }
 
         activateImg(svImgs.current[frameKey] ?? svImgs.current.idle_groove_1 ?? null);
       } else {

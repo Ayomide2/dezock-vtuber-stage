@@ -163,30 +163,39 @@ def slice_sheet(
 
 
 def build_qc_sheet(out_root: pathlib.Path, qc_path: pathlib.Path) -> None:
-    rows = [
-        ("Key Single States", [
-            ("idle_groove_1", out_root / "idle_groove_1.png"),
-            ("talk_open", out_root / "talk_open.png"),
-            ("vinyl_hold", out_root / "vinyl_hold.png"),
-            ("shatter_boom", out_root / "shatter_boom.png"),
-            ("react_whoa", out_root / "react_whoa.png"),
-            ("nye_celebrate", out_root / "nye_celebrate.png"),
-        ]),
-        ("Cycle A — Pocket (4)", [
-            (f"A{i}", out_root / f"frames/cycle_a_pocket_{i}.png") for i in range(4)
-        ]),
-        ("Cycle B — Sway (6)", [
-            (f"B{i}", out_root / f"frames/cycle_b_sway_{i}.png") for i in range(6)
-        ]),
-        ("Cycle C — Cue (6)", [
-            (f"C{i}", out_root / f"frames/cycle_c_cue_{i}.png") for i in range(6)
-        ]),
-        ("Cycle D — Launch (8)", [
-            (f"D{i}", out_root / f"frames/cycle_d_launch_{i}.png") for i in range(8)
-        ]),
-    ]
+    if (out_root / "frames/cycle_a_pocket_0.png").exists():
+        rows = [
+            ("Key Single States", [
+                ("idle_groove_1", out_root / "idle_groove_1.png"),
+                ("talk_open", out_root / "talk_open.png"),
+                ("vinyl_hold", out_root / "vinyl_hold.png"),
+                ("shatter_boom", out_root / "shatter_boom.png"),
+                ("react_whoa", out_root / "react_whoa.png"),
+                ("nye_celebrate", out_root / "nye_celebrate.png"),
+            ]),
+            ("Cycle A — Pocket (4)", [
+                (f"A{i}", out_root / f"frames/cycle_a_pocket_{i}.png") for i in range(4)
+            ]),
+            ("Cycle B — Sway (6)", [
+                (f"B{i}", out_root / f"frames/cycle_b_sway_{i}.png") for i in range(6)
+            ]),
+            ("Cycle C — Cue (6)", [
+                (f"C{i}", out_root / f"frames/cycle_c_cue_{i}.png") for i in range(6)
+            ]),
+            ("Cycle D — Launch (8)", [
+                (f"D{i}", out_root / f"frames/cycle_d_launch_{i}.png") for i in range(8)
+            ]),
+        ]
+        max_cols = 8
+    else:
+        state_files = sorted(p for p in out_root.glob("*.png") if p.name != "ref_sheet.png")
+        per_row = 5
+        rows = [
+            (f"States {i + 1}–{min(i + per_row, len(state_files))}", [(p.stem, p) for p in state_files[i : i + per_row]])
+            for i in range(0, len(state_files), per_row)
+        ]
+        max_cols = per_row
     thumb = 240
-    max_cols = 8
     header_h = 34
     pad = 10
     cw = max_cols * (thumb + pad) + pad
@@ -255,8 +264,9 @@ def main() -> int:
 
         # 2. Key and smart-slice sprite sheets into normalized 768x768 frames
         sheet_frames: dict[str, list[str]] = {}
-        print(f"Keying & slicing {len(manifest['spriteSheets'])} sprite sheets...")
-        for sname, sinfo in manifest["spriteSheets"].items():
+        sprite_sheets = manifest.get("spriteSheets", {})
+        print(f"Keying & slicing {len(sprite_sheets)} sprite sheets...")
+        for sname, sinfo in sprite_sheets.items():
             src = args.src_dir / sinfo["file"]
             keyed = tmp / f"{sname}_keyed.png"
             run_ffmpeg_key(src, keyed, args.similarity, args.blend)
