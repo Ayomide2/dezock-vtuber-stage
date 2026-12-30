@@ -25,15 +25,6 @@ function useNow(ms: number) {
 
 const pad = (n: number) => String(Math.floor(n)).padStart(2, '0');
 
-function formatClock(totalSec: number) {
-  const s = Math.max(0, Math.floor(totalSec));
-  const d = Math.floor(s / 86400);
-  const h = Math.floor((s % 86400) / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = s % 60;
-  return d > 0 ? `${d}d ${pad(h)}:${pad(m)}:${pad(sec)}` : `${pad(h)}:${pad(m)}:${pad(sec)}`;
-}
-
 const mmss = (sec: number) => `${Math.floor(Math.max(0, sec) / 60)}:${pad(Math.max(0, sec) % 60)}`;
 
 function EqIcon() {
@@ -124,21 +115,6 @@ function BattleCard({ state, now }: { state: StageState; now: number }) {
           <b>{STUDIO_SHORT}</b> · <b>!vote 1/2</b>
         </span>
       </div>
-    </section>
-  );
-}
-
-function ClockCard({ state, now }: { state: StageState; now: number }) {
-  const rem = (state.countdown.targetMs - now) / 1000;
-  const done = rem <= 0;
-  return (
-    <section className="card clock">
-      <div className="eyebrow">
-        <span>EST MIDNIGHT · NYE 2027</span>
-        {state.countdown.dryRun && <em className="swap-tag">DRY RUN</em>}
-      </div>
-      <div className="clock-digits">{done ? 'HAPPY NEW YEAR' : formatClock(Math.ceil(rem))}</div>
-      <p className="clock-sub">New York • Toronto</p>
     </section>
   );
 }
@@ -267,9 +243,6 @@ export function StageHud({ state }: { state: StageState }) {
       <div className="hud-tl">
         <NowPlayingCard state={state} />
         <BattleCard state={state} now={now} />
-      </div>
-      <div className="hud-tr">
-        <ClockCard state={state} now={now} />
       </div>
       <ShoutoutToast state={state} now={now} />
       <NyeOverlay state={state} now={now} />

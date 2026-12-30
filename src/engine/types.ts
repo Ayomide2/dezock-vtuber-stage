@@ -1,8 +1,16 @@
 export type HostId = 'team_blue_girl' | 'team_blue_boy' | 'kyle';
 export type Expression = 'idle' | 'talking' | 'hype';
 export type CameraPreset = 'booth_wide' | 'turntable_macro' | 'host_closeup';
+export type VenueId = 'concert_stage' | 'midnight_rooftop';
 export type TrackSource = '1m1_5x_winner' | 'playlist_auto';
 export type Mood = 'chill' | 'hype' | 'warm' | 'celebrate';
+
+export interface SceneTransition {
+  id: number;
+  from: VenueId;
+  to: VenueId;
+  startedAt: number;
+}
 
 export interface Track {
   id: string;
@@ -73,6 +81,8 @@ export interface StageState {
   host: HostId;
   expression: Expression;
   camera: CameraPreset;
+  venue: VenueId;
+  sceneTransition: SceneTransition | null;
   nowPlaying: NowPlaying | null;
   battle: Battle | null;
   loopRunning: boolean;
@@ -96,6 +106,7 @@ export type Command =
   | { type: 'setHost'; host: HostId }
   | { type: 'setExpression'; expression: Expression }
   | { type: 'setCamera'; camera: CameraPreset }
+  | { type: 'shatterVenue'; venue?: VenueId }
   | { type: 'loop'; running: boolean }
   | { type: 'nextSong' }
   | { type: 'shoutoutDemo' }
@@ -106,6 +117,16 @@ export const HOST_LABEL: Record<HostId, string> = {
   team_blue_girl: 'Team Blue Girl',
   team_blue_boy: 'Team Blue Boy',
   kyle: 'Kyle',
+};
+
+export const VENUE_LABEL: Record<VenueId, string> = {
+  concert_stage: 'Anime Concert Stage',
+  midnight_rooftop: 'Midnight Rooftop',
+};
+
+export const VENUE_IMAGE: Record<VenueId, string> = {
+  concert_stage: '/assets/venues/concert_stage.jpg',
+  midnight_rooftop: '/assets/venues/midnight_rooftop.jpg',
 };
 
 export const SOURCE_LABEL: Record<TrackSource, string> = {

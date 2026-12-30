@@ -51,15 +51,122 @@ html.is-stage body {
   user-select: none;
 }
 
-.stage-bg {
+.stage.is-impact-frame {
+  filter: invert(1) contrast(4.2) grayscale(1);
+}
+
+.concert-backdrop-wrap {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(60cqw 50cqh at 0% 100%, rgba(37, 99, 235, 0.2), transparent 70%),
-    radial-gradient(60cqw 50cqh at 100% 100%, rgba(222, 132, 53, 0.17), transparent 70%),
-    radial-gradient(45cqw 40cqh at 8% 0%, rgba(37, 99, 235, 0.07), transparent 70%),
-    radial-gradient(45cqw 40cqh at 92% 0%, rgba(222, 132, 53, 0.06), transparent 70%),
-    var(--bg);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.venue-plate {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.concert-backdrop,
+.concert-foreground {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+/* ───────────── Anime Scene-Shatter Transition (10x6 3D Shards) ───────────── */
+
+.shatter-root {
+  position: absolute;
+  inset: 0;
+  perspective: 1200px;
+  perspective-origin: 50% 50%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 40;
+}
+
+.shatter-grid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  grid-template-rows: repeat(6, 1fr);
+  transform-style: preserve-3d;
+}
+
+.shatter-shard {
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+  backface-visibility: visible;
+  outline: 1px solid rgba(222, 132, 53, 0.25);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.22);
+  will-change: transform, opacity;
+}
+
+.shatter-smear {
+  position: absolute;
+  inset: -12%;
+  opacity: 0;
+  background: repeating-conic-gradient(
+    from 0deg at 50% 50%,
+    rgba(255, 255, 255, 0) 0deg 4.5deg,
+    rgba(56, 189, 248, 0.55) 4.5deg 5.3deg,
+    rgba(255, 255, 255, 0) 5.3deg 11deg,
+    rgba(222, 132, 53, 0.5) 11deg 11.7deg
+  );
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 18%, #000 58%);
+  mask-image: radial-gradient(circle at 50% 50%, transparent 18%, #000 58%);
+  mix-blend-mode: screen;
+}
+
+.shatter-impact-flash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.95), rgba(56, 189, 248, 0.35) 55%, rgba(0, 0, 0, 0.85) 100%);
+  mix-blend-mode: difference;
+}
+
+.shatter-venue-badge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  padding: 1.1cqw 2.4cqw;
+  border-radius: 14px;
+  background: rgba(10, 12, 20, 0.88);
+  border: 2px solid #de8435;
+  box-shadow: 0 0 36px rgba(222, 132, 53, 0.55), 0 0 70px rgba(56, 189, 248, 0.35);
+  text-align: center;
+  backdrop-filter: blur(10px);
+}
+
+.shatter-venue-badge small {
+  display: block;
+  font-size: 0.95cqw;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  color: #38bdf8;
+  margin-bottom: 0.3cqw;
+}
+
+.shatter-venue-badge strong {
+  display: block;
+  font-size: 2.3cqw;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #fff;
+  text-transform: uppercase;
 }
 
 .stage-canvas {
@@ -93,10 +200,10 @@ html.is-stage body {
   will-change: transform;
 }
 
-/* soft radial edge mask so the #0e0e10 portrait melts into the obsidian booth */
+/* transparent PNG cutout: only feather the bottom waist edge behind the 3D decks + add subtle concert rim glow */
 .vt-bob {
-  -webkit-mask-image: radial-gradient(ellipse 58% 62% at 50% 46%, #000 52%, rgba(0, 0, 0, 0.55) 72%, transparent 100%);
-  mask-image: radial-gradient(ellipse 58% 62% at 50% 46%, #000 52%, rgba(0, 0, 0, 0.55) 72%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 84%, transparent 100%);
 }
 
 .vt-bob img {
@@ -104,8 +211,9 @@ html.is-stage body {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
+  filter: drop-shadow(0 0 22px rgba(56, 189, 248, 0.28)) drop-shadow(0 0 42px rgba(222, 132, 53, 0.16));
 }
 
 /* ───────────── HUD ───────────── */

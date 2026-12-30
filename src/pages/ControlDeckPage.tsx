@@ -5,6 +5,7 @@ import { initialState } from '../engine/stageStore';
 import {
   HOST_LABEL,
   SOURCE_LABEL,
+  VENUE_LABEL,
   optionScore,
   type CameraPreset,
   type Command,
@@ -12,9 +13,11 @@ import {
   type HostId,
   type Mood,
   type StageState,
+  type VenueId,
 } from '../engine/types';
 
 const HOSTS: HostId[] = ['team_blue_girl', 'team_blue_boy', 'kyle'];
+const VENUES: VenueId[] = ['concert_stage', 'midnight_rooftop'];
 const EXPRESSIONS: Array<[Expression, string]> = [
   ['idle', 'Idle'],
   ['talking', 'Talking'],
@@ -152,6 +155,22 @@ export function ControlDeckPage() {
                 {label}
               </button>
             ))}
+          </div>
+          <h3>Venue &amp; Scene Shatter</h3>
+          <div className="btns">
+            {VENUES.map((v) => (
+              <button
+                key={v}
+                className={state.venue === v ? 'active' : ''}
+                disabled={!!state.sceneTransition}
+                onClick={() => send({ type: 'shatterVenue', venue: v }, `shatter -> ${VENUE_LABEL[v]}`)}
+              >
+                {VENUE_LABEL[v]}
+              </button>
+            ))}
+            <button className="warn" disabled={!!state.sceneTransition} onClick={() => send({ type: 'shatterVenue' }, 'shatter next scene')}>
+              {state.sceneTransition ? 'Shattering…' : 'Shatter → Next Scene'}
+            </button>
           </div>
         </section>
 

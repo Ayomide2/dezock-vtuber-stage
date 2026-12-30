@@ -46,6 +46,7 @@ export class StageController {
   private lastTrickle = 0;
   private dryRunTimer = 0;
   private expressionTimer = 0;
+  private shatterTimer = 0;
   private baseExpression: Expression = 'idle';
   private ready = false;
   private primed = false;
@@ -63,11 +64,15 @@ export class StageController {
   async init() {
     if (this.ready) return;
     this.ready = true;
-    this.demoTrickle = new URLSearchParams(location.search).has('demo');
+    const qp = new URLSearchParams(location.search);
+    this.demoTrickle = qp.has('demo');
+    const urlVenue = qp.get('venue');
+    const initialVenue = urlVenue === 'midnight_rooftop' ? 'midnight_rooftop' : 'concert_stage';
     this.playlist = await this.audio.loadPlaylist();
     this.cursor = 0;
     const first = this.playlist[0];
     this.store.set({
+      venue: initialVenue,
       queue: this.playlist,
       nowPlaying: { track: first, source: 'playlist_auto', startedAt: Date.now() },
       battle: this.newBattle(),
@@ -96,6 +101,9 @@ export class StageController {
       this.pollTimer = window.setInterval(() => void this.pollRemote(), 3000);
       void this.pollRemote();
     }
+    if (qp.has('shatter')) {
+      window.setTimeout(() => this.triggerVenueShatter(), 1400);
+    }
     void this.tryStartAudio();
   }
 
@@ -104,6 +112,7 @@ export class StageController {
     window.clearInterval(this.pollTimer);
     window.clearTimeout(this.dryRunTimer);
     window.clearTimeout(this.expressionTimer);
+    window.clearTimeout(this.shatterTimer);
     this.channel?.close();
     this.audio.dispose();
   }
@@ -140,6 +149,9 @@ export class StageController {
       case 'setCamera':
         this.setCamera(cmd.camera);
         break;
+      case 'shatterVenue':
+        this.triggerVenueShatter(cmd.venue);
+        break;
       case 'loop':
         this.setLoop(cmd.running);
         break;
@@ -157,6 +169,29 @@ export class StageController {
         break;
     }
     this.broadcast(true);
+  }
+
+  triggerVenueShatter(target?: 'concert_stage' | 'midnight_rooftop') {
+    const cur = this.store.get();
+    const next = target ?? (cur.venue === 'concert_stage' ? 'midnight_rooftop' : 'concert_stage');
+    if (cur.sceneTransition) return;
+    window.clearTimeout(this.shatterTimer);
+    const id = this.idSeq++;
+    this.store.set({
+      sceneTransition: { id, from: cur.venue, to: next, startedAt: Date.now() },
+    });
+    // Swap the underlying backdrop right at the midpoint behind the incoming shards
+    window.setTimeout(() => {
+      this.store.set({ venue: next });
+    }, 1020);
+    // Hype pop right as the new room locks in with impact shake
+    window.setTimeout(() => {
+      this.flashExpression('hype', 2800);
+    }, 1580);
+    this.shatterTimer = window.setTimeout(() => {
+      this.store.set({ sceneTransition: null });
+      this.broadcast(true);
+    }, 2050);
   }
 
   setCamera(camera: CameraPreset) {

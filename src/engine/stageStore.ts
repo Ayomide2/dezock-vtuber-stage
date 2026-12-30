@@ -5,6 +5,8 @@ export const initialState = (): StageState => ({
   host: 'team_blue_girl',
   expression: 'idle',
   camera: 'booth_wide',
+  venue: 'concert_stage',
+  sceneTransition: null,
   nowPlaying: null,
   battle: null,
   loopRunning: true,

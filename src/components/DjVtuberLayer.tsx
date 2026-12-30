@@ -14,21 +14,21 @@ interface HostAsset {
 
 export const HOST_ASSETS: Record<HostId, HostAsset> = {
   team_blue_girl: {
-    idle: '/assets/dj/team_blue_girl_idle.jpg',
-    talking: '/assets/dj/team_blue_girl_talking.jpg',
-    hype: '/assets/dj/team_blue_girl_hype.jpg',
+    idle: '/assets/dj/team_blue_girl_idle.png',
+    talking: '/assets/dj/team_blue_girl_talking.png',
+    hype: '/assets/dj/team_blue_girl_hype.png',
     synthetic: false,
   },
   team_blue_boy: {
-    idle: '/assets/dj/team_blue_boy_idle.jpg',
-    talking: '/assets/dj/team_blue_boy_idle.jpg',
-    hype: '/assets/dj/team_blue_boy_idle.jpg',
+    idle: '/assets/dj/team_blue_boy_idle.png',
+    talking: '/assets/dj/team_blue_boy_idle.png',
+    hype: '/assets/dj/team_blue_boy_idle.png',
     synthetic: true,
   },
   kyle: {
-    idle: '/assets/kyle/kyle_idle.jpg',
-    talking: '/assets/kyle/kyle_talking.jpg',
-    hype: '/assets/kyle/kyle_hype.jpg',
+    idle: '/assets/kyle/kyle_idle.png',
+    talking: '/assets/kyle/kyle_talking.png',
+    hype: '/assets/kyle/kyle_hype.png',
     synthetic: false,
   },
 };
@@ -131,16 +131,22 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
         lastRect = { ...r };
       }
 
-      // ── beat head-bob, sway & breathing ──
-      const hype = eff === 'hype' ? 1.9 : L.isSpeaking ? 1.2 : 1;
+      // ── anime "animate on twos" stepped rhythm + curved arc head-bob & breathing ──
+      // Quantize subtle sway/bob to ~15fps (on-twos anime feel) so motion reads hand-drawn, not robotic
+      const tStep = Math.floor(t * 15) / 15;
+      const hype = eff === 'hype' ? 1.85 : L.isSpeaking ? 1.2 : 1;
       const beat = L.beat * hype;
-      const bobY = -beat * 12 - L.bass * 6 * hype + Math.sin(t * 1.7) * 3;
-      const rot = Math.sin(t * 1.1) * 0.5 + Math.sin(t * 7.3) * L.mid * 0.5 * hype + (L.isSpeaking ? Math.sin(t * 9) * L.voice * 0.7 : 0);
-      const breathe = 1 + Math.sin(t * 1.6) * 0.006 + L.voice * 0.008;
-      let filter = `brightness(${(1 + L.level * 0.06 + beat * 0.05).toFixed(3)})`;
+      // Curved parabolic arc: horizontal sway couples with vertical lift
+      const arcX = Math.sin(tStep * 1.45) * (4.5 + L.mid * 5 * hype);
+      const bobY = -beat * 14 - L.bass * 7 * hype - Math.abs(Math.cos(tStep * 1.45)) * 4 + Math.sin(tStep * 1.7) * 2.5;
+      const rot = Math.sin(tStep * 1.45) * (0.85 + L.mid * 0.65 * hype) + (L.isSpeaking ? Math.sin(tStep * 9) * L.voice * 0.8 : 0);
+      // Squash-and-stretch breathing pulse on beat hits
+      const squashY = 1 + Math.sin(tStep * 1.6) * 0.007 + beat * 0.016 + L.voice * 0.008;
+      const squashX = 1 / Math.sqrt(squashY);
+      let filter = `brightness(${(1 + L.level * 0.06 + beat * 0.06).toFixed(3)})`;
       if (asset.synthetic && eff === 'hype') filter += ' saturate(1.25) brightness(1.08)';
-      const synthTalk = asset.synthetic && eff === 'talking' ? 1 + Math.sin(t * 22) * 0.003 : 1;
-      bob.style.transform = `translate3d(0, ${bobY.toFixed(2)}px, 0) rotate(${rot.toFixed(3)}deg) scale(${(breathe * synthTalk).toFixed(4)})`;
+      const synthTalk = asset.synthetic && eff === 'talking' ? 1 + Math.sin(tStep * 22) * 0.004 : 1;
+      bob.style.transform = `translate3d(${arcX.toFixed(2)}px, ${bobY.toFixed(2)}px, 0) rotate(${rot.toFixed(3)}deg) scale(${(squashX * synthTalk).toFixed(4)}, ${(squashY * synthTalk).toFixed(4)})`;
       bob.style.filter = filter;
     };
     raf = requestAnimationFrame(loop);

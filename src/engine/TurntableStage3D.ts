@@ -41,8 +41,8 @@ const SPIN_RAD_PER_SEC = (33.333 / 60) * Math.PI * 2;
 
 // the VTuber plane lives in world space behind the decks
 const VT_Z = -1.8;
-const VT_BOTTOM = -1.15;
-const VT_HEIGHT = 4.8;
+const VT_BOTTOM = -1.3;
+const VT_HEIGHT = 4.15;
 
 interface CamState {
   px: number;
