@@ -1,26 +1,20 @@
 {
   "id": "team_blue_girl_spiderverse",
-  "displayName": "Team Blue Girl (Spider-Verse Animation Pack)",
+  "displayName": "Team Blue Girl (Spider-Verse × MINA Choreography Pack)",
   "style": "spiderverse",
   "fpsStep": 12,
   "states": {
     "idle_groove_1": "idle_groove_1.png",
-    "idle_groove_2": "idle_groove_2.png",
     "idle_blink": "idle_blink.png",
     "talk_mid": "talk_mid.png",
     "talk_open": "talk_open.png",
     "talk_smile_open": "talk_smile_open.png",
-    "cue_headphones": "cue_headphones.png",
-    "mix_knobs_1": "mix_knobs_1.png",
-    "mix_knobs_2": "mix_knobs_2.png",
-    "scratch_left_1": "scratch_left_1.png",
-    "scratch_left_2": "scratch_left_2.png",
-    "scratch_right_1": "scratch_right_1.png",
-    "scratch_right_2": "scratch_right_2.png",
     "vinyl_hold": "vinyl_hold.png",
-    "drop_build": "drop_build.png",
+    "mix_eq_focus": "mix_eq_focus.png",
     "hype_1": "hype_1.png",
-    "hype_2": "hype_2.png",
+    "react_hands_face": "react_hands_face.png",
+    "react_vocal_feel": "react_vocal_feel.png",
+    "react_side_gesture": "react_side_gesture.png",
     "react_whoa": "react_whoa.png",
     "react_laugh": "react_laugh.png",
     "react_smirk": "react_smirk.png",
@@ -30,13 +24,61 @@
     "shatter_boom": "shatter_boom.png",
     "nye_celebrate": "nye_celebrate.png"
   },
+  "spriteSheets": {
+    "cycle_a_pocket": {
+      "file": "sheets/sheet_cycle_a_pocket.png",
+      "cols": 4,
+      "rows": 1,
+      "frames": 4,
+      "pingPong": true
+    },
+    "cycle_b_sway": {
+      "file": "sheets/sheet_cycle_b_sway.png",
+      "cols": 3,
+      "rows": 2,
+      "frames": 6,
+      "pingPong": true
+    },
+    "cycle_c_cue": {
+      "file": "sheets/sheet_cycle_c_cue.png",
+      "cols": 3,
+      "rows": 2,
+      "frames": 6,
+      "pingPong": false
+    },
+    "cycle_d_launch": {
+      "file": "sheets/sheet_cycle_d_launch.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "pingPong": false
+    }
+  },
   "clips": {
     "IDLE_GROOVE": {
-      "frames": ["idle_groove_1", "idle_groove_2"],
+      "sheet": "cycle_a_pocket",
       "loop": true,
       "mode": "beat_sync",
       "blinkOverlay": "idle_blink",
       "fallback": "idle_groove_1"
+    },
+    "SHOULDER_SWAY": {
+      "sheet": "cycle_b_sway",
+      "loop": true,
+      "mode": "beat_sync",
+      "fallback": "idle_groove_1"
+    },
+    "WIDE_SWAY_CUE": {
+      "sheet": "cycle_c_cue",
+      "loop": false,
+      "mode": "sequence",
+      "fallback": "mix_eq_focus"
+    },
+    "DROP_LAUNCH": {
+      "sheet": "cycle_d_launch",
+      "loop": false,
+      "mode": "sequence",
+      "fallback": "hype_1"
     },
     "TALK_CYCLE": {
       "frames": ["idle_groove_1", "talk_mid", "talk_open", "talk_smile_open"],
@@ -45,34 +87,16 @@
       "blinkOverlay": "idle_blink",
       "fallback": "talk_open"
     },
-    "CUE_MIX": {
-      "frames": ["cue_headphones", "mix_knobs_1", "mix_knobs_2"],
+    "EQ_FOCUS": {
+      "frames": ["mix_eq_focus"],
       "loop": true,
       "mode": "beat_sync",
-      "fallback": "idle_groove_1"
-    },
-    "SCRATCH_LEFT": {
-      "frames": ["scratch_left_1", "scratch_left_2"],
-      "loop": true,
-      "mode": "half_beat",
-      "fallback": "idle_groove_1"
-    },
-    "SCRATCH_RIGHT": {
-      "frames": ["scratch_right_1", "scratch_right_2"],
-      "loop": true,
-      "mode": "half_beat",
       "fallback": "idle_groove_1"
     },
     "VINYL_SWAP": {
-      "frames": ["vinyl_hold", "drop_build", "hype_1", "hype_2"],
+      "frames": ["vinyl_hold", "shatter_coil", "hype_1"],
       "loop": false,
       "mode": "sequence",
-      "fallback": "hype_1"
-    },
-    "DROP_HYPE": {
-      "frames": ["drop_build", "hype_1", "hype_2"],
-      "loop": true,
-      "mode": "beat_sync",
       "fallback": "hype_1"
     },
     "SHATTER_REACT": {
@@ -80,6 +104,27 @@
       "loop": false,
       "mode": "anticipation_payoff",
       "fallback": "hype_1"
+    },
+    "REACT_HANDS_FACE": {
+      "frames": ["react_hands_face"],
+      "loop": false,
+      "mode": "hold_return",
+      "durationMs": 2600,
+      "fallback": "talk_smile_open"
+    },
+    "REACT_VOCAL_FEEL": {
+      "frames": ["react_vocal_feel"],
+      "loop": false,
+      "mode": "hold_return",
+      "durationMs": 2800,
+      "fallback": "idle_groove_1"
+    },
+    "REACT_SIDE_GESTURE": {
+      "frames": ["react_side_gesture"],
+      "loop": false,
+      "mode": "hold_return",
+      "durationMs": 2400,
+      "fallback": "talk_smile_open"
     },
     "REACT_WHOA": {
       "frames": ["react_whoa"],
@@ -89,7 +134,7 @@
       "fallback": "hype_1"
     },
     "REACT_LAUGH": {
-      "frames": ["react_laugh", "idle_groove_2"],
+      "frames": ["react_laugh", "talk_smile_open"],
       "loop": false,
       "mode": "hold_return",
       "durationMs": 2600,
@@ -117,7 +162,7 @@
       "fallback": "talk_smile_open"
     },
     "NYE_CELEBRATE": {
-      "frames": ["nye_celebrate", "hype_1", "hype_2"],
+      "frames": ["nye_celebrate", "hype_1"],
       "loop": true,
       "mode": "beat_sync",
       "fallback": "hype_1"
