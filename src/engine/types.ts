@@ -1,9 +1,17 @@
+import type { DjClipId } from './spiderversePack';
+
 export type HostId = 'team_blue_girl' | 'team_blue_boy' | 'kyle';
 export type Expression = 'idle' | 'talking' | 'hype';
 export type CameraPreset = 'booth_wide' | 'turntable_macro' | 'host_closeup';
 export type VenueId = 'concert_stage' | 'midnight_rooftop';
 export type TrackSource = '1m1_5x_winner' | 'playlist_auto';
 export type Mood = 'chill' | 'hype' | 'warm' | 'celebrate';
+
+export interface ActionClipState {
+  id: number;
+  clip: DjClipId;
+  startedAt: number;
+}
 
 export interface SceneTransition {
   id: number;
@@ -80,6 +88,7 @@ export interface CountdownState {
 export interface StageState {
   host: HostId;
   expression: Expression;
+  actionClip: ActionClipState | null;
   camera: CameraPreset;
   venue: VenueId;
   sceneTransition: SceneTransition | null;
@@ -105,6 +114,7 @@ export type Command =
   | { type: 'say'; text: string; mood: Mood; speak: boolean }
   | { type: 'setHost'; host: HostId }
   | { type: 'setExpression'; expression: Expression }
+  | { type: 'playClip'; clip: DjClipId }
   | { type: 'setCamera'; camera: CameraPreset }
   | { type: 'shatterVenue'; venue?: VenueId }
   | { type: 'loop'; running: boolean }
@@ -120,8 +130,8 @@ export const HOST_LABEL: Record<HostId, string> = {
 };
 
 export const VENUE_LABEL: Record<VenueId, string> = {
-  concert_stage: 'Anime Concert Stage',
-  midnight_rooftop: 'Midnight Rooftop',
+  concert_stage: 'Spider-Verse Concert',
+  midnight_rooftop: 'Spider-Verse Rooftop',
 };
 
 export const VENUE_IMAGE: Record<VenueId, string> = {

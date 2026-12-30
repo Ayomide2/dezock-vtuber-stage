@@ -4,6 +4,7 @@ import { NYE_TARGET_ISO, type StageState } from './types';
 export const initialState = (): StageState => ({
   host: 'team_blue_girl',
   expression: 'idle',
+  actionClip: null,
   camera: 'booth_wide',
   venue: 'concert_stage',
   sceneTransition: null,

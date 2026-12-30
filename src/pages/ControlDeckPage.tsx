@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CHANNEL_NAME } from '../engine/StageController';
 import { REMOTE_URL, newCommandId, postCommand } from '../engine/liveApi';
 import { initialState } from '../engine/stageStore';
+import { DJ_CLIP_LIST } from '../engine/spiderversePack';
 import {
   HOST_LABEL,
   SOURCE_LABEL,
@@ -29,6 +30,8 @@ const CAMERAS: Array<[CameraPreset, string]> = [
   ['host_closeup', 'Host Close-Up'],
 ];
 const MOODS: Mood[] = ['chill', 'warm', 'hype', 'celebrate'];
+const DANCE_CLIPS = DJ_CLIP_LIST.filter((c) => c.category === 'dance');
+const REACTION_CLIPS = DJ_CLIP_LIST.filter((c) => c.category === 'reaction');
 
 /** Host control deck. Zero-latency BroadcastChannel to the local stage + mirrored to the 1M1 API. */
 export function ControlDeckPage() {
@@ -93,11 +96,11 @@ export function ControlDeckPage() {
 
       <div className="deck-grid">
         <section className="panel wide">
-          <h3>Live Host Text</h3>
+          <h3>Live Host Text (Sentence-Length Lip-Sync)</h3>
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Type what the host says on stream…"
+            placeholder="Type what the host says on stream… (mouth opens/closes automatically per word & syllable)"
             rows={3}
             onKeyDown={(e) => {
               if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && text.trim()) {
@@ -128,6 +131,36 @@ export function ControlDeckPage() {
             >
               {speak ? 'Send & Speak' : 'Send'}
             </button>
+          </div>
+        </section>
+
+        <section className="panel wide">
+          <h3>Prepared DJ Dances (Spider-Verse × MINA Loops)</h3>
+          <div className="btns">
+            {DANCE_CLIPS.map((c) => {
+              const active = c.id === 'IDLE_GROOVE' ? !state.actionClip : state.actionClip?.clip === c.id;
+              return (
+                <button
+                  key={c.id}
+                  className={active ? 'active' : ''}
+                  onClick={() => send({ type: 'playClip', clip: c.id }, `clip: ${c.label}`)}
+                >
+                  {c.label}
+                </button>
+              );
+            })}
+          </div>
+          <h3>One-Click Reactions</h3>
+          <div className="btns">
+            {REACTION_CLIPS.map((c) => (
+              <button
+                key={c.id}
+                className={state.actionClip?.clip === c.id ? 'active' : ''}
+                onClick={() => send({ type: 'playClip', clip: c.id }, `react: ${c.label}`)}
+              >
+                {c.label}
+              </button>
+            ))}
           </div>
         </section>
 

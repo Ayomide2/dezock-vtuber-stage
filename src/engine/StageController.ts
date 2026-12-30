@@ -3,6 +3,7 @@ import type { TurntableStage3D } from './TurntableStage3D';
 import { StageStore } from './stageStore';
 import { extractActiveHost, extractCommands, extractVotes, fetchLive, normalizeBattle, REMOTE_URL } from './liveApi';
 import { NYE_BEATS, NYE_DRY_RUN_BEATS, type NyeBeat } from './nyeScript';
+import { DJ_CLIP_BY_ID, type DjClipId } from './spiderversePack';
 import {
   BATTLE_MS,
   NYE_TARGET_ISO,
@@ -46,11 +47,13 @@ export class StageController {
   private lastTrickle = 0;
   private dryRunTimer = 0;
   private expressionTimer = 0;
+  private clipTimer = 0;
   private shatterTimer = 0;
   private baseExpression: Expression = 'idle';
   private ready = false;
   private primed = false;
   private lastRemoteHost: HostId | null = null;
+  private voteFlip = 0;
 
   attachStage(stage: TurntableStage3D | null) {
     this.stage = stage;
@@ -68,6 +71,7 @@ export class StageController {
     this.demoTrickle = qp.has('demo');
     const urlVenue = qp.get('venue');
     const initialVenue = urlVenue === 'midnight_rooftop' ? 'midnight_rooftop' : 'concert_stage';
+    const urlClip = qp.get('clip') as DjClipId | null;
     this.playlist = await this.audio.loadPlaylist();
     this.cursor = 0;
     const first = this.playlist[0];
@@ -77,6 +81,7 @@ export class StageController {
       nowPlaying: { track: first, source: 'playlist_auto', startedAt: Date.now() },
       battle: this.newBattle(),
       remote: REMOTE_URL ? 'ok' : 'off',
+      actionClip: urlClip && DJ_CLIP_BY_ID[urlClip] ? { id: this.idSeq++, clip: urlClip, startedAt: Date.now() } : null,
     });
     this.stage?.setTrack(first, 'playlist_auto');
 
@@ -112,6 +117,7 @@ export class StageController {
     window.clearInterval(this.pollTimer);
     window.clearTimeout(this.dryRunTimer);
     window.clearTimeout(this.expressionTimer);
+    window.clearTimeout(this.clipTimer);
     window.clearTimeout(this.shatterTimer);
     this.channel?.close();
     this.audio.dispose();
@@ -144,7 +150,10 @@ export class StageController {
         break;
       case 'setExpression':
         this.baseExpression = cmd.expression;
-        this.store.set({ expression: cmd.expression });
+        this.store.set({ expression: cmd.expression, actionClip: null });
+        break;
+      case 'playClip':
+        this.triggerClip(cmd.clip);
         break;
       case 'setCamera':
         this.setCamera(cmd.camera);
@@ -171,12 +180,31 @@ export class StageController {
     this.broadcast(true);
   }
 
+  /** Trigger a prepared Spider-Verse DJ dance or reaction clip with optional auto-return. */
+  triggerClip(clip: DjClipId, durationOverrideMs?: number) {
+    window.clearTimeout(this.clipTimer);
+    if (clip === 'IDLE_GROOVE') {
+      this.store.set({ actionClip: null });
+      return;
+    }
+    const meta = DJ_CLIP_BY_ID[clip];
+    const dur = durationOverrideMs ?? meta?.durationMs ?? null;
+    this.store.set({ actionClip: { id: this.idSeq++, clip, startedAt: Date.now() } });
+    if (dur !== null) {
+      this.clipTimer = window.setTimeout(() => {
+        this.store.set({ actionClip: null });
+        this.broadcast(true);
+      }, dur);
+    }
+  }
+
   triggerVenueShatter(target?: 'concert_stage' | 'midnight_rooftop') {
     const cur = this.store.get();
     const next = target ?? (cur.venue === 'concert_stage' ? 'midnight_rooftop' : 'concert_stage');
     if (cur.sceneTransition) return;
     window.clearTimeout(this.shatterTimer);
     const id = this.idSeq++;
+    this.triggerClip('SHATTER_REACT', 1950);
     this.store.set({
       sceneTransition: { id, from: cur.venue, to: next, startedAt: Date.now() },
     });
@@ -270,6 +298,7 @@ export class StageController {
     const s = this.store.get();
     if (s.swapping) return;
     this.store.set({ swapping: true });
+    this.triggerClip('VINYL_SWAP', 3400);
     const idx = this.playlist.findIndex((t) => t.id === track.id);
     if (idx >= 0) this.cursor = idx;
     const intro =
@@ -308,6 +337,10 @@ export class StageController {
     }
     this.store.set({ shoutout: { id: this.idSeq++, handle: clean, ts: Date.now() } });
     this.flashExpression('hype', 2800);
+    if (!s.swapping && !s.sceneTransition) {
+      const clip: DjClipId = this.voteFlip++ % 2 === 0 ? 'REACT_WHOA' : 'DROP_LAUNCH';
+      this.triggerClip(clip, clip === 'REACT_WHOA' ? 2400 : 3200);
+    }
     const now = Date.now();
     if (now - this.lastVoteSpeech > 14000) {
       this.lastVoteSpeech = now;
@@ -342,6 +375,7 @@ export class StageController {
     if (b.camera) this.setCamera(b.camera);
     if (b.burst) {
       this.store.set({ midnightAt: Date.now() });
+      this.triggerClip('NYE_CELEBRATE', 18000);
       this.stage?.triggerMidnightBurst();
     }
     void this.say(b.text, b.mood, true);

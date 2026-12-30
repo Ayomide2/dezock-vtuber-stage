@@ -59,6 +59,7 @@ export function StagePage() {
         <DjVtuberLayer state={state} getLevels={getLevels} getStage={getStage} />
         <div className="stage-canvas" ref={canvasHost} />
         <ConcertForegroundLayer state={state} getLevels={getLevels} />
+        <div className="spiderverse-halftone" aria-hidden />
         <SceneShatterOverlay transition={state.sceneTransition} stageElRef={stageElRef} />
         <StageHud state={state} />
         {!state.audioRunning && (

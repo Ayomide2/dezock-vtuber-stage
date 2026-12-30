@@ -1,0 +1,244 @@
+{
+  "id": "team_blue_girl_spiderverse",
+  "displayName": "Team Blue Girl (Spider-Verse \u00d7 MINA Choreography Pack)",
+  "style": "spiderverse",
+  "fpsStep": 12,
+  "states": {
+    "idle_groove_1": "idle_groove_1.png",
+    "idle_blink": "idle_blink.png",
+    "talk_mid": "talk_mid.png",
+    "talk_open": "talk_open.png",
+    "talk_smile_open": "talk_smile_open.png",
+    "vinyl_hold": "vinyl_hold.png",
+    "mix_eq_focus": "mix_eq_focus.png",
+    "hype_1": "hype_1.png",
+    "react_hands_face": "react_hands_face.png",
+    "react_vocal_feel": "react_vocal_feel.png",
+    "react_side_gesture": "react_side_gesture.png",
+    "react_whoa": "react_whoa.png",
+    "react_laugh": "react_laugh.png",
+    "react_smirk": "react_smirk.png",
+    "react_point_battle": "react_point_battle.png",
+    "react_point_qr": "react_point_qr.png",
+    "shatter_coil": "shatter_coil.png",
+    "shatter_boom": "shatter_boom.png",
+    "nye_celebrate": "nye_celebrate.png"
+  },
+  "spriteSheets": {
+    "cycle_a_pocket": {
+      "file": "sheets/sheet_cycle_a_pocket.png",
+      "cols": 4,
+      "rows": 1,
+      "frames": 4,
+      "pingPong": true
+    },
+    "cycle_b_sway": {
+      "file": "sheets/sheet_cycle_b_sway.png",
+      "cols": 3,
+      "rows": 2,
+      "frames": 6,
+      "pingPong": true
+    },
+    "cycle_c_cue": {
+      "file": "sheets/sheet_cycle_c_cue.png",
+      "cols": 3,
+      "rows": 2,
+      "frames": 6,
+      "pingPong": false
+    },
+    "cycle_d_launch": {
+      "file": "sheets/sheet_cycle_d_launch.png",
+      "cols": 4,
+      "rows": 2,
+      "frames": 8,
+      "pingPong": false
+    }
+  },
+  "clips": {
+    "IDLE_GROOVE": {
+      "sheet": "cycle_a_pocket",
+      "loop": true,
+      "mode": "beat_sync",
+      "blinkOverlay": "idle_blink",
+      "fallback": "idle_groove_1"
+    },
+    "SHOULDER_SWAY": {
+      "sheet": "cycle_b_sway",
+      "loop": true,
+      "mode": "beat_sync",
+      "fallback": "idle_groove_1"
+    },
+    "WIDE_SWAY_CUE": {
+      "sheet": "cycle_c_cue",
+      "loop": false,
+      "mode": "sequence",
+      "fallback": "mix_eq_focus"
+    },
+    "DROP_LAUNCH": {
+      "sheet": "cycle_d_launch",
+      "loop": false,
+      "mode": "sequence",
+      "fallback": "hype_1"
+    },
+    "TALK_CYCLE": {
+      "frames": [
+        "idle_groove_1",
+        "talk_mid",
+        "talk_open",
+        "talk_smile_open"
+      ],
+      "loop": false,
+      "mode": "syllable_lipsync",
+      "blinkOverlay": "idle_blink",
+      "fallback": "talk_open"
+    },
+    "EQ_FOCUS": {
+      "frames": [
+        "mix_eq_focus"
+      ],
+      "loop": true,
+      "mode": "beat_sync",
+      "fallback": "idle_groove_1"
+    },
+    "VINYL_SWAP": {
+      "frames": [
+        "vinyl_hold",
+        "shatter_coil",
+        "hype_1"
+      ],
+      "loop": false,
+      "mode": "sequence",
+      "fallback": "hype_1"
+    },
+    "SHATTER_REACT": {
+      "frames": [
+        "shatter_coil",
+        "shatter_boom"
+      ],
+      "loop": false,
+      "mode": "anticipation_payoff",
+      "fallback": "hype_1"
+    },
+    "REACT_HANDS_FACE": {
+      "frames": [
+        "react_hands_face"
+      ],
+      "loop": false,
+      "mode": "hold_return",
+      "durationMs": 2600,
+      "fallback": "talk_smile_open"
+    },
+    "REACT_VOCAL_FEEL": {
+      "frames": [
+        "react_vocal_feel"
+      ],
+      "loop": false,
+      "mode": "hold_return",
+      "durationMs": 2800,
+      "fallback": "idle_groove_1"
+    },
+    "REACT_SIDE_GESTURE": {
+      "frames": [
+        "react_side_gesture"
+      ],
+      "loop": false,
+      "mode": "hold_return",
+      "durationMs": 2400,
+      "fallback": "talk_smile_open"
+    },
+    "REACT_WHOA": {
+      "frames": [
+        "react_whoa"
+      ],
+      "loop": false,
+      "mode": "hold_return",
+      "durationMs": 2400,
+      "fallback": "hype_1"
+    },
+    "REACT_LAUGH": {
+      "frames": [
+        "react_laugh",
+        "talk_smile_open"
+      ],
+      "loop": false,
+      "mode": "hold_return",
+      "durationMs": 2600,
+      "fallback": "talk_smile_open"
+    },
+    "REACT_SMIRK": {
+      "frames": [
+        "react_smirk"
+      ],
+      "loop": false,
+      "mode": "hold_return",
+      "durationMs": 2200,
+      "fallback": "idle_groove_1"
+    },
+    "REACT_POINT_BATTLE": {
+      "frames": [
+        "react_point_battle"
+      ],
+      "loop": false,
+      "mode": "hold_return",
+      "durationMs": 3200,
+      "fallback": "talk_smile_open"
+    },
+    "REACT_POINT_QR": {
+      "frames": [
+        "react_point_qr"
+      ],
+      "loop": false,
+      "mode": "hold_return",
+      "durationMs": 3200,
+      "fallback": "talk_smile_open"
+    },
+    "NYE_CELEBRATE": {
+      "frames": [
+        "nye_celebrate",
+        "hype_1"
+      ],
+      "loop": true,
+      "mode": "beat_sync",
+      "fallback": "hype_1"
+    }
+  },
+  "venues": {
+    "concert_stage": "venues/concert_stage.jpg",
+    "midnight_rooftop": "venues/midnight_rooftop.jpg"
+  },
+  "sheetFrames": {
+    "cycle_a_pocket": [
+      "frames/cycle_a_pocket_0.png",
+      "frames/cycle_a_pocket_1.png",
+      "frames/cycle_a_pocket_2.png",
+      "frames/cycle_a_pocket_3.png"
+    ],
+    "cycle_b_sway": [
+      "frames/cycle_b_sway_0.png",
+      "frames/cycle_b_sway_1.png",
+      "frames/cycle_b_sway_2.png",
+      "frames/cycle_b_sway_3.png",
+      "frames/cycle_b_sway_4.png",
+      "frames/cycle_b_sway_5.png"
+    ],
+    "cycle_c_cue": [
+      "frames/cycle_c_cue_0.png",
+      "frames/cycle_c_cue_1.png",
+      "frames/cycle_c_cue_2.png",
+      "frames/cycle_c_cue_3.png",
+      "frames/cycle_c_cue_4.png",
+      "frames/cycle_c_cue_5.png"
+    ],
+    "cycle_d_launch": [
+      "frames/cycle_d_launch_0.png",
+      "frames/cycle_d_launch_1.png",
+      "frames/cycle_d_launch_2.png",
+      "frames/cycle_d_launch_3.png",
+      "frames/cycle_d_launch_4.png",
+      "frames/cycle_d_launch_5.png",
+      "frames/cycle_d_launch_6.png",
+      "frames/cycle_d_launch_7.png"
+    ]
+  },
+  "canvasSize": 768
+}
