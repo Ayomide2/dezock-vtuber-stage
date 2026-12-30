@@ -321,10 +321,10 @@ export function PlaylistFlowchartPage() {
       title: flowchart?.title || 'dezo_ck_ · NYE 2027 Time-Unlocking Flowchart',
       subtitle:
         flowchart?.subtitle ||
-        'MINA Playgrnd Series Audio Spine → 2-Option 5× Vote Branches → 5:00 PM EST Live Launch to NYE 2027 Midnight',
+        'MINA Playgrnd Series Audio Spine → 2-Option 5× Vote Branches → 7:00 PM EST Live Launch to NYE 2027 Midnight',
       twitchUrl: flowchart?.twitchUrl || 'https://www.twitch.tv/dezo_ck_',
       votingUrl: flowchart?.votingUrl || 'https://1m1stories.com/c/dezock',
-      launchStartEst: flowchart?.launchStartEst || 'Dec 30, 2026 · 5:00 PM EST',
+      launchStartEst: flowchart?.launchStartEst || 'Dec 30, 2026 · 7:00 PM EST',
       phases,
       allTracks,
     };
@@ -375,7 +375,7 @@ export function PlaylistFlowchartPage() {
       <header className="pf-header">
         <div className="pf-brand">
           <div className="pf-eyebrow">
-            <span className="pf-flap-tag">5:00 PM EST LAUNCH</span>
+            <span className="pf-flap-tag">7:00 PM EST LAUNCH</span>
             <span className="pf-arrow">→</span>
             <span className="pf-flap-tag is-gold">NYE 2027 MIDNIGHT</span>
             <span className="pf-sep">•</span>
