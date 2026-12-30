@@ -38,29 +38,47 @@ function EqIcon() {
   );
 }
 
-function NowPlayingCard({ state }: { state: StageState }) {
+function NowPlayingCard({ state, now }: { state: StageState; now: number }) {
   const np = state.nowPlaying;
   const winner = np?.source === '1m1_5x_winner';
+  const elapsedSec = np ? Math.max(0, (now - np.startedAt) / 1000) : 0;
+  // Smooth visual track scrubber progression (rolls gracefully over ~180 s loop)
+  const pct = Math.min(96, Math.max(8, ((elapsedSec % 180) / 180) * 100));
   return (
-    <section className="card now-playing">
-      <div className="eyebrow">
-        <span className="live-pill">
-          <i className="live-dot" />
-          LIVE
-        </span>
+    <section className={`card now-playing ${winner ? 'is-winner' : ''}`}>
+      <div className="widget-grain" aria-hidden />
+      <div className="np-top">
         <EqIcon />
-        <span>NOW PLAYING</span>
-        {state.swapping && <em className="swap-tag">VINYL SWAP</em>}
+        <span className="np-live">
+          <i className="live-dot" />
+          {state.swapping ? 'VINYL SWAP' : 'ON AIR'}
+        </span>
       </div>
-      <h2 className="np-title">{np?.track.title ?? 'Warming up the decks…'}</h2>
-      <p className="np-artist">{np?.track.artist ?? '1M1 × dezock'}</p>
-      <div className="badges">
-        {(np?.track.bpm || np?.track.genre) && (
-          <span className="badge badge-bpm">
-            {[np?.track.bpm ? `${Math.round(np.track.bpm)} BPM` : null, np?.track.genre].filter(Boolean).join(' · ')}
+      <div className="np-center">
+        <div className="np-meta">
+          <h2 className="np-title">{np?.track.title ?? 'Warming up the decks…'}</h2>
+          <p className="np-artist">{np?.track.artist ?? '1M1 × dezock'}</p>
+        </div>
+        <div className={`np-play-btn ${state.swapping ? 'is-swapping' : ''}`} aria-hidden>
+          <span className="np-pause-bars">
+            <i />
+            <i />
           </span>
-        )}
-        <span className={`badge ${winner ? 'badge-winner' : 'badge-auto'}`}>{np ? SOURCE_LABEL[np.source] : SOURCE_LABEL.playlist_auto}</span>
+        </div>
+      </div>
+      <div className="hairline-scrub">
+        <div className="scrub-track">
+          <div className="scrub-fill" style={{ width: `${pct.toFixed(2)}%` }} />
+          <span className="scrub-tick" style={{ left: `${pct.toFixed(2)}%` }} />
+        </div>
+      </div>
+      <div className="np-foot">
+        <span className="np-foot-left">
+          {[np?.track.bpm ? `${Math.round(np.track.bpm)} BPM` : null, np?.track.genre].filter(Boolean).join(' · ')}
+        </span>
+        <span className={`np-foot-right ${winner ? 'is-gold' : ''}`}>
+          {np ? SOURCE_LABEL[np.source] : SOURCE_LABEL.playlist_auto}
+        </span>
       </div>
     </section>
   );
@@ -96,14 +114,19 @@ function BattleCard({ state, now }: { state: StageState; now: number }) {
   const sb = optionScore(B);
   const sum = sa + sb;
   const shareA = sum ? sa / sum : 0.5;
+  const pct = (elapsed * 100).toFixed(2);
   return (
     <section className="card battle">
-      <div className="eyebrow">
-        <span>NEXT SONG BATTLE</span>
+      <div className="widget-grain" aria-hidden />
+      <div className="battle-top">
+        <span className="battle-kicker">NEXT SONG BATTLE</span>
         <em className="timer">{state.loopRunning ? mmss(Math.ceil(left / 1000)) : 'PAUSED'}</em>
       </div>
-      <div className="progress">
-        <i style={{ width: `${(elapsed * 100).toFixed(2)}%` }} />
+      <div className="hairline-scrub battle-scrub">
+        <div className="scrub-track">
+          <div className="scrub-fill" style={{ width: `${pct}%` }} />
+          <span className="scrub-tick" style={{ left: `${pct}%` }} />
+        </div>
       </div>
       <div className="opt-list">
         <Option o={A} share={shareA} leading={sa > sb} />
@@ -114,9 +137,10 @@ function BattleCard({ state, now }: { state: StageState; now: number }) {
         <i className="vb-b" style={{ width: `${(1 - shareA) * 100}%` }} />
       </div>
       <div className="versus-legend">
-        <span className="legend-pills">
-          <em className="pill-web">{WEB_WEIGHT}× WEB</em>
-          <em className="pill-twitch">{TWITCH_WEIGHT}× TWITCH</em>
+        <span className="legend-meta">
+          <em className="dot-web">{WEB_WEIGHT}× WEB</em>
+          <span className="legend-sep">·</span>
+          <em className="dot-twitch">{TWITCH_WEIGHT}× TWITCH</em>
         </span>
         <span className="legend-url">
           <b>{STUDIO_SHORT}</b>
@@ -248,7 +272,7 @@ export function StageHud({ state }: { state: StageState }) {
   return (
     <div className="hud">
       <div className="hud-tl">
-        <NowPlayingCard state={state} />
+        <NowPlayingCard state={state} now={now} />
         <BattleCard state={state} now={now} />
       </div>
       <ShoutoutToast state={state} now={now} />

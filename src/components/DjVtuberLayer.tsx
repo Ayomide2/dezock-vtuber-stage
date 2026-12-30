@@ -111,42 +111,40 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
     let raf = 0;
     let talkHold = 0;
     let talkOn = false;
-    let lastSvKey = '';
-    let lastLegacyKey = '';
+    let activeImg: HTMLImageElement | null = null;
+    let lastHost: HostId | null = null;
     let lastRgb = false;
     let lastRect: VTuberRect | null = null;
     let nextBlinkAt = performance.now() + 3400;
     let blinkUntil = 0;
     const rect: VTuberRect = { cx: 0.5, bottom: 0.22, height: 0.8 };
 
-    const hideAllSv = () => {
-      if (lastSvKey === '__none__') return;
+    const clearAllActive = () => {
       for (const k of SPIDERVERSE_FRAME_KEYS) {
-        const el = svImgs.current[k];
-        if (el) el.style.visibility = 'hidden';
+        svImgs.current[k]?.classList.remove('is-active');
       }
-      lastSvKey = '__none__';
-    };
-
-    const showSvFrame = (key: string) => {
-      if (key === lastSvKey) return;
-      const prev = lastSvKey && lastSvKey !== '__none__' ? svImgs.current[lastSvKey] : null;
-      if (prev) prev.style.visibility = 'hidden';
-      const next = svImgs.current[key] ?? svImgs.current.idle_groove_1;
-      if (next) next.style.visibility = 'visible';
-      lastSvKey = key;
-    };
-
-    const hideAllLegacy = () => {
-      if (lastLegacyKey === '__none__') return;
       for (const h of LEGACY_HOSTS) {
         for (const e of EXPRESSIONS) {
-          const el = legacyImgs.current[`${h}:${e}`];
-          if (el) el.style.visibility = 'hidden';
+          legacyImgs.current[`${h}:${e}`]?.classList.remove('is-active');
         }
       }
-      lastLegacyKey = '__none__';
+      activeImg = null;
     };
+
+    const activateImg = (next: HTMLImageElement | null) => {
+      if (next === activeImg) return;
+      if (next && !next.complete && activeImg?.complete) return;
+      if (activeImg) activeImg.classList.remove('is-active');
+      if (next) next.classList.add('is-active');
+      activeImg = next;
+    };
+
+    // Defensive reset on mount so strictly one frame starts visible, and eagerly decode all sprites
+    clearAllActive();
+    for (const k of SPIDERVERSE_FRAME_KEYS) {
+      svImgs.current[k]?.decode?.().catch(() => {});
+    }
+    activateImg(svImgs.current.idle_groove_1 ?? null);
 
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
@@ -160,14 +158,17 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
       const wallNow = Date.now();
       const { host, expression, actionClip, bpm, shoutoutAt } = live.current;
 
+      if (host !== lastHost) {
+        clearAllActive();
+        lastHost = host;
+      }
+
       // ── 12 fps "animate on twos" stepped rhythm ──
       const tStep = Math.floor(t * 12) / 12;
       let rgbHit = false;
       let motionIntensity = 1;
 
       if (host === 'team_blue_girl') {
-        hideAllLegacy();
-
         // Priority: 1. Major event clip (shatter/vinyl) -> 2. Active sentence lip-sync ->
         //           3. Any explicit actionClip -> 4. expression hype/talking -> 5. Auto MINA groove loop
         let frameKey = 'idle_groove_1';
@@ -229,9 +230,8 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
           frameKey = 'idle_blink';
         }
 
-        showSvFrame(frameKey);
+        activateImg(svImgs.current[frameKey] ?? svImgs.current.idle_groove_1 ?? null);
       } else {
-        hideAllSv();
         const asset = HOST_ASSETS[host];
         let eff: Expression = 'idle';
         if (expression === 'hype') eff = 'hype';
@@ -245,19 +245,8 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
           eff = Math.floor(now / 170) % 3 === 0 ? 'idle' : 'talking';
         }
         motionIntensity = eff === 'hype' ? 1.85 : L.isSpeaking ? 1.2 : 1;
-        const key = `${host}:${eff}`;
-        if (key !== lastLegacyKey) {
-          lastLegacyKey = key;
-          for (const h of LEGACY_HOSTS) {
-            const a = HOST_ASSETS[h];
-            for (const e of EXPRESSIONS) {
-              const el = legacyImgs.current[`${h}:${e}`];
-              if (!el) continue;
-              const visible = h === host && (a.synthetic ? e === 'idle' : e === eff);
-              el.style.visibility = visible ? 'visible' : 'hidden';
-            }
-          }
-        }
+        const targetKey = `${host}:${asset.synthetic ? 'idle' : eff}`;
+        activateImg(legacyImgs.current[targetKey] ?? null);
         let filter = `brightness(${(1 + L.level * 0.06 + L.beat * 0.06).toFixed(3)})`;
         if (asset.synthetic && eff === 'hype') filter += ' saturate(1.25) brightness(1.08)';
         bob.style.filter = filter;
@@ -313,8 +302,8 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
                 src={SPIDERVERSE_FRAME_URLS[key]}
                 alt=""
                 draggable={false}
-                decoding="async"
-                style={{ visibility: key === 'idle_groove_1' ? 'visible' : 'hidden' }}
+                loading="eager"
+                decoding="sync"
               />
             ))}
             {LEGACY_HOSTS.flatMap((h) =>
@@ -330,7 +319,8 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
                     src={a[e]}
                     alt=""
                     draggable={false}
-                    style={{ visibility: 'hidden' }}
+                    loading="eager"
+                    decoding="sync"
                   />
                 );
               }),
