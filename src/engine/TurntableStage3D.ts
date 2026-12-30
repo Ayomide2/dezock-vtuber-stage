@@ -25,8 +25,12 @@ const BLUE = 0x2563eb;
 const OBSIDIAN_TOP = '#1e2026';
 const OBSIDIAN_BOTTOM = '#111215';
 
-// layout (world units, table top is y = 0)
-const DECK_X = 1.75;
+// layout (world units, table top is y = 0; human-scaled to match IMG_2278 / IMG_2280 DJ video framing)
+const DECK_SCALE = 0.56;
+const DECK_X = 1.05;
+const CONSOLE_Z = 0.25;
+const BOOTH_W = 5.1;
+const BOOTH_D = 1.45;
 const PLINTH_W = 2.5;
 const PLINTH_D = 1.95;
 const PLINTH_H = 0.26;
@@ -39,10 +43,10 @@ const ARM_LEN = 1.35;
 const ARM_REST_YAW = -0.1;
 const SPIN_RAD_PER_SEC = (33.333 / 60) * Math.PI * 2;
 
-// the VTuber plane lives in world space behind the decks
-const VT_Z = -1.8;
-const VT_BOTTOM = -1.3;
-const VT_HEIGHT = 4.15;
+// the VTuber plane lives directly behind the mixer at human waist-up scale
+const VT_Z = -0.85;
+const VT_BOTTOM = -0.28;
+const VT_HEIGHT = 2.75;
 
 interface CamState {
   px: number;
@@ -54,10 +58,11 @@ interface CamState {
   fov: number;
 }
 
+// 50mm portrait/cinema virtual camera presets (low chest/eye-level, minimal facial distortion)
 const CAMERA_PRESETS: Record<CameraPreset, CamState> = {
-  booth_wide: { px: 0, py: 2.3, pz: 8.2, tx: 0, ty: 1.0, tz: 0, fov: 34 },
-  turntable_macro: { px: -1.5, py: 2.9, pz: 3.5, tx: -1.75, ty: 0.42, tz: 0.05, fov: 32 },
-  host_closeup: { px: 0, py: 2.6, pz: 3.2, tx: 0, ty: 2.45, tz: -1.8, fov: 28 },
+  booth_wide: { px: 0, py: 1.28, pz: 7.4, tx: 0, ty: 1.12, tz: -0.4, fov: 26 },
+  turntable_macro: { px: -0.95, py: 1.55, pz: 2.65, tx: -1.05, ty: 0.24, tz: 0.25, fov: 28 },
+  host_closeup: { px: 0, py: 1.52, pz: 3.7, tx: 0, ty: 1.38, tz: -0.85, fov: 26 },
 };
 
 export interface SwapHooks {
@@ -599,18 +604,18 @@ class Deck {
   constructor(tex: SharedTextures, readonly decorative: boolean) {
     this.vinyls = [new Vinyl(tex), new Vinyl(tex)];
     this.group.add(this.tilt);
-    this.tilt.rotation.x = 0.1;
-    this.tilt.position.y = 0.1;
+    this.tilt.rotation.x = 0.04;
+    this.tilt.position.y = 0.05;
 
     const obsidian = new THREE.MeshPhysicalMaterial({
-      color: 0x17191e,
-      roughness: 0.42,
-      metalness: 0.55,
-      clearcoat: 0.6,
-      clearcoatRoughness: 0.35,
+      color: 0x151821,
+      roughness: 0.45,
+      metalness: 0.45,
+      clearcoat: 0.45,
+      clearcoatRoughness: 0.4,
     });
     const chrome = new THREE.MeshStandardMaterial({ color: 0xd7dbe3, metalness: 1, roughness: 0.16 });
-    const darkMetal = new THREE.MeshStandardMaterial({ color: 0x2a2d34, metalness: 0.9, roughness: 0.4 });
+    const darkMetal = new THREE.MeshStandardMaterial({ color: 0x222630, metalness: 0.85, roughness: 0.42 });
     const amberMetal = new THREE.MeshStandardMaterial({ color: AMBER, metalness: 0.95, roughness: 0.28 });
 
     // shadow blob so the plinth sits on the table
@@ -619,20 +624,45 @@ class Deck {
       new THREE.MeshBasicMaterial({ map: tex.softBlob, transparent: true, depthWrite: false }),
     );
     blob.rotation.x = -Math.PI / 2;
-    blob.position.y = -0.095;
+    blob.position.y = -0.045;
     this.tilt.add(blob);
 
-    // plinth
+    // plinth + crisp Spider-Verse comic ink outline
     const plinth = new THREE.Mesh(roundedBoxGeometry(PLINTH_W, PLINTH_H, PLINTH_D, 0.12), obsidian);
     this.tilt.add(plinth);
-    addEdges(plinth, BLUE, 0.55);
+    addEdges(plinth, 0x06080d, 0.95, 28);
+    addEdges(plinth, BLUE, 0.42, 42);
     // plinth top inset plate
     const inset = new THREE.Mesh(
       new THREE.BoxGeometry(PLINTH_W - 0.24, 0.006, PLINTH_D - 0.24),
-      new THREE.MeshStandardMaterial({ color: 0x0e1014, metalness: 0.6, roughness: 0.6 }),
+      new THREE.MeshStandardMaterial({ color: 0x0d1016, metalness: 0.55, roughness: 0.6 }),
     );
     inset.position.y = PLINTH_H + 0.002;
     this.tilt.add(inset);
+
+    // Front-facing club deck fascia inspired by IMG_2278 / IMG_2280 (brushed plate, Cue/Play LEDs, jacks, pitch)
+    const fascia = new THREE.Mesh(
+      new THREE.BoxGeometry(PLINTH_W - 0.22, PLINTH_H * 0.62, 0.018),
+      new THREE.MeshStandardMaterial({ color: 0x10131a, metalness: 0.7, roughness: 0.35 }),
+    );
+    fascia.position.set(0, PLINTH_H * 0.5, PLINTH_D / 2 + 0.004);
+    this.tilt.add(fascia);
+    const cueLed = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.055, 0.014), new THREE.MeshBasicMaterial({ color: AMBER }));
+    cueLed.position.set(-0.92, PLINTH_H * 0.5, PLINTH_D / 2 + 0.012);
+    this.tilt.add(cueLed);
+    const playLed = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.055, 0.014), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+    playLed.position.set(-0.72, PLINTH_H * 0.5, PLINTH_D / 2 + 0.012);
+    this.tilt.add(playLed);
+    const brandBar = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.042, 0.01), new THREE.MeshBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.72 }));
+    brandBar.position.set(0, PLINTH_H * 0.52, PLINTH_D / 2 + 0.012);
+    this.tilt.add(brandBar);
+    // silver I/O jack rings on right side of front edge
+    for (let j = 0; j < 4; j++) {
+      const jack = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.018, 12), chrome);
+      jack.rotation.x = Math.PI / 2;
+      jack.position.set(0.56 + j * 0.13, PLINTH_H * 0.48, PLINTH_D / 2 + 0.012);
+      this.tilt.add(jack);
+    }
 
     // feet
     const footGeo = new THREE.CylinderGeometry(0.06, 0.07, 0.1, 16);
@@ -903,7 +933,7 @@ export class TurntableStage3D {
   private eqPhase: number[] = [];
   private eqLevels: number[] = new Array(EQ_COLS * 2).fill(0);
   private frontBars: THREE.InstancedMesh;
-  private frontLevels: number[] = new Array(40).fill(0);
+  private frontLevels: number[] = new Array(32).fill(0);
   private mixerVu: THREE.InstancedMesh;
   private scanBar: THREE.Mesh;
   private shockRing: THREE.Mesh;
@@ -953,11 +983,13 @@ export class TurntableStage3D {
     const booth = this.buildBooth();
     this.scene.add(booth);
 
-    // decks + mixer
+    // decks + club mixer + angled laptop on riser stand (human-scaled to IMG_2278 / IMG_2280)
     this.main = new Deck(this.tex, false);
-    this.main.group.position.set(-DECK_X, 0, 0.1);
+    this.main.group.scale.setScalar(DECK_SCALE);
+    this.main.group.position.set(-DECK_X, 0, CONSOLE_Z);
     this.side = new Deck(this.tex, true);
-    this.side.group.position.set(DECK_X, 0, 0.1);
+    this.side.group.scale.setScalar(DECK_SCALE);
+    this.side.group.position.set(DECK_X, 0, CONSOLE_Z);
     this.side.s.yaw = this.side.yawForRadius(0.5);
     this.scene.add(this.main.group, this.side.group);
     this.main.vinyls[0].setLabel(null, 'static');
@@ -968,35 +1000,37 @@ export class TurntableStage3D {
     this.side.vinyls[0].setReveal(1e4);
     const mixerVu = this.buildMixer();
     this.mixerVu = mixerVu;
+    this.scene.add(this.buildLaptop());
 
-    // EQ light columns (instanced LED segments) behind the decks
+    // EQ light columns kept instantiated but hidden so Spider-Verse speaker stacks breathe cleanly
     const segGeo = new THREE.BoxGeometry(0.15, 0.1, 0.15);
     this.eq = new THREE.InstancedMesh(segGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), EQ_COLS * 2 * EQ_SEGS);
     this.eq.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(EQ_COLS * 2 * EQ_SEGS * 3), 3);
     this.eq.frustumCulled = false;
+    this.eq.visible = false;
     this.scene.add(this.eq);
     for (let i = 0; i < EQ_COLS * 2; i++) this.eqPhase.push(Math.random() * 6.28);
 
-    // front LED strip
-    this.frontBars = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 1, 0.04), new THREE.MeshBasicMaterial({ color: 0xffffff }), 40);
-    this.frontBars.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(40 * 3), 3);
+    // sleek recessed front LED strip along DJ table fascia
+    this.frontBars = new THREE.InstancedMesh(new THREE.BoxGeometry(0.065, 1, 0.022), new THREE.MeshBasicMaterial({ color: 0xffffff }), 32);
+    this.frontBars.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(32 * 3), 3);
     this.frontBars.frustumCulled = false;
     this.scene.add(this.frontBars);
 
     // volumetric-ish light beams
     const beamMat = (c: number) =>
-      new THREE.MeshBasicMaterial({ color: c, alphaMap: this.tex.beam, transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      new THREE.MeshBasicMaterial({ color: c, alphaMap: this.tex.beam, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     const coneGeo = new THREE.ConeGeometry(1.4, 7, 32, 1, true);
     coneGeo.translate(0, -3.5, 0);
     this.beamL = new THREE.Mesh(coneGeo, beamMat(BLUE));
-    this.beamL.position.set(-4.4, 6, -2.6);
+    this.beamL.position.set(-4.0, 5.2, -2.0);
     this.beamL.rotation.set(0.1, 0, -0.5);
     this.beamR = new THREE.Mesh(coneGeo, beamMat(AMBER));
-    this.beamR.position.set(4.4, 6, -2.6);
+    this.beamR.position.set(4.0, 5.2, -2.0);
     this.beamR.rotation.set(0.1, 0, 0.5);
     this.scene.add(this.beamL, this.beamR);
 
-    // blueprint scan bar
+    // blueprint scan bar (scaled to match DECK_SCALE)
     const scanGeo = new THREE.PlaneGeometry(1.9, 0.7);
     scanGeo.rotateY(Math.PI / 2);
     scanGeo.translate(0, 0.28, 0);
@@ -1004,7 +1038,7 @@ export class TurntableStage3D {
       scanGeo,
       new THREE.MeshBasicMaterial({ map: this.tex.scan, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, opacity: 0.9 }),
     );
-    // PlaneGeometry (w along x, h along y) rotated around Y => spans z, with the bright gradient along x
+    this.scanBar.scale.setScalar(DECK_SCALE);
     this.scanBar.visible = false;
     this.scene.add(this.scanBar);
 
@@ -1129,7 +1163,7 @@ export class TurntableStage3D {
     // prep the incoming vinyl as a blueprint, parked off-stage to the right
     inc.setLabel(track, source);
     inc.group.visible = true;
-    Object.assign(inc.pose, { x: 6.4, y: 1.7, z: -0.6, rx: 0.1, rz: -0.35 });
+    Object.assign(inc.pose, { x: 4.4, y: 1.05, z: -0.4, rx: 0.1, rz: -0.35 });
     inc.setReveal(-1e4);
     inc.fx.glow = 0;
 
@@ -1142,25 +1176,26 @@ export class TurntableStage3D {
     await Promise.all([spinDown, armClear, parts]);
 
     // 2) old vinyl lifts off the spindle and glides out
-    await tween(old.pose, { y: 0.85, rz: 0.1 }, { duration: 720, ease: 'inOutQuint' });
+    await tween(old.pose, { y: 0.55, rz: 0.1 }, { duration: 720, ease: 'inOutQuint' });
     hooks.onOldLifted?.();
-    const glideOut = tween(old.pose, { x: -6.6, y: 1.5, z: -0.4, rz: 0.45 }, { duration: 1050, ease: 'inOutQuint' });
+    const glideOut = tween(old.pose, { x: -4.4, y: 0.95, z: -0.3, rz: 0.45 }, { duration: 1050, ease: 'inOutQuint' });
 
     // 3) new vinyl arrives as a #DE8435 blueprint, drops on the spindle, scan-line solidifies it
     await wait(380);
-    const glideIn = tween(inc.pose, { x: 0, y: 0.85, z: 0, rx: 0, rz: 0 }, { duration: 1150, ease: 'inOutQuint' });
+    const glideIn = tween(inc.pose, { x: 0, y: 0.55, z: 0, rx: 0, rz: 0 }, { duration: 1150, ease: 'inOutQuint' });
     await Promise.all([glideOut, glideIn]);
     old.group.visible = false;
     await tween(inc.pose, { y: 0 }, { duration: 650, ease: 'inOutQuint' });
     await wait(120);
 
     const cx = worldCenter();
-    this.sweep.x = cx - VINYL_R - 0.08;
+    const halfR = VINYL_R * DECK_SCALE + 0.06;
+    this.sweep.x = cx - halfR;
     inc.setReveal(this.sweep.x);
     this.scanBar.visible = true;
     inc.fx.glow = 1;
     const glowDown = tween(inc.fx, { glow: 0 }, { duration: 1500, ease: 'inOutQuint' });
-    await tween(this.sweep, { x: cx + VINYL_R + 0.08 }, { duration: 1000, ease: 'inOutQuint' });
+    await tween(this.sweep, { x: cx + halfR }, { duration: 1000, ease: 'inOutQuint' });
     inc.setReveal(1e4);
     this.scanBar.visible = false;
     await glowDown;
@@ -1213,112 +1248,236 @@ export class TurntableStage3D {
   private buildBooth(): THREE.Group {
     const g = new THREE.Group();
     const mat = new THREE.MeshPhysicalMaterial({
-      color: 0xffffff,
+      color: 0x111520,
       map: this.tex.gradient,
-      roughness: 0.6,
-      metalness: 0.3,
-      clearcoat: 0.3,
-      clearcoatRoughness: 0.55,
+      roughness: 0.56,
+      metalness: 0.32,
+      clearcoat: 0.35,
+      clearcoatRoughness: 0.5,
     });
-    const W = 8.8;
-    const D = 3.0;
-    const top = new THREE.Mesh(roundedBoxGeometry(W, 0.25, D, 0.1, 0.02), mat);
-    top.position.y = -0.25;
+    const W = BOOTH_W;
+    const D = BOOTH_D;
+    const top = new THREE.Mesh(roundedBoxGeometry(W, 0.14, D, 0.08, 0.016), mat);
+    top.position.y = -0.14;
     g.add(top);
-    addEdges(top, AMBER, 0.5);
+    addEdges(top, 0x06080d, 0.95, 28);
+    addEdges(top, AMBER, 0.36, 45);
 
-    const front = new THREE.Mesh(roundedBoxGeometry(W - 0.2, 2.0, 0.14, 0.04, 0.02), mat.clone());
-    // rotate so the gradient runs top -> bottom of the panel
+    // Subtle front top-rim accent (cobalt left -> warm amber right aesthetic)
+    const rimL = new THREE.Mesh(new THREE.BoxGeometry(W * 0.48, 0.014, 0.016), new THREE.MeshBasicMaterial({ color: BLUE }));
+    rimL.position.set(-W * 0.25, -0.008, D / 2 + 0.004);
+    g.add(rimL);
+    const rimR = new THREE.Mesh(new THREE.BoxGeometry(W * 0.48, 0.014, 0.016), new THREE.MeshBasicMaterial({ color: AMBER }));
+    rimR.position.set(W * 0.25, -0.008, D / 2 + 0.004);
+    g.add(rimR);
+
+    const front = new THREE.Mesh(roundedBoxGeometry(W - 0.16, 1.6, 0.12, 0.04, 0.016), mat.clone());
     front.geometry.rotateX(Math.PI / 2);
-    front.geometry.translate(0, 1.0, 0);
-    front.position.set(0, -2.25, D / 2 - 0.12);
+    front.geometry.translate(0, 0.8, 0);
+    front.position.set(0, -1.72, D / 2 - 0.09);
     g.add(front);
-    addEdges(front, AMBER, 0.4);
+    addEdges(front, 0x06080d, 0.95, 28);
 
-    // logo plate
+    // Compact embedded 1M1 logo plate centered on front fascia
     const logoTex = new THREE.TextureLoader().load('/assets/logo-1m1.png', () => {
       this.logoReady = true;
     });
     logoTex.colorSpace = THREE.SRGBColorSpace;
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.57), new THREE.MeshBasicMaterial({ map: logoTex, transparent: true }));
-    plate.position.set(0, -0.60, D / 2 - 0.045);
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.38), new THREE.MeshBasicMaterial({ map: logoTex, transparent: true }));
+    plate.position.set(0, -0.34, D / 2 - 0.024);
     g.add(plate);
     const plateFrame = new THREE.LineSegments(
-      new THREE.EdgesGeometry(new THREE.BoxGeometry(1.1, 0.9, 0.01)),
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(0.62, 0.48, 0.01)),
       new THREE.LineBasicMaterial({ color: AMBER, transparent: true, opacity: 0.45 }),
     );
     plateFrame.position.copy(plate.position);
     g.add(plateFrame);
 
-    // rear riser rail (gives depth between the decks and the VTuber plane)
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(W - 0.4, 0.05, 0.08), new THREE.MeshStandardMaterial({ color: 0x23262d, metalness: 0.9, roughness: 0.35 }));
-    rail.position.set(0, 0.025, -D / 2 + 0.2);
+    // Slim rear lip rail separating console from DJ waist
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(W - 0.24, 0.035, 0.05), new THREE.MeshStandardMaterial({ color: 0x1b202b, metalness: 0.85, roughness: 0.35 }));
+    rail.position.set(0, 0.018, -D / 2 + 0.08);
     g.add(rail);
-    const railGlow = new THREE.Mesh(new THREE.BoxGeometry(W - 0.6, 0.008, 0.012), new THREE.MeshBasicMaterial({ color: BLUE }));
-    railGlow.position.set(0, 0.054, -D / 2 + 0.24);
-    g.add(railGlow);
+    addEdges(rail, 0x06080d, 0.9, 30);
 
-    // pillar bases for the EQ columns
-    for (const sx of [-1, 1]) {
-      const base = new THREE.Mesh(roundedBoxGeometry(1.9, 0.18, 0.55, 0.05, 0.015), new THREE.MeshStandardMaterial({ color: 0x15171b, metalness: 0.7, roughness: 0.45 }));
-      base.position.set(sx * 3.3, 0, -1.1);
-      g.add(base);
-      addEdges(base, sx < 0 ? BLUE : AMBER, 0.6);
-    }
     return g;
   }
 
   private buildMixer(): THREE.InstancedMesh {
     const g = new THREE.Group();
-    g.position.set(0, 0, 0.1);
+    g.position.set(0, 0, CONSOLE_Z);
+    const MW = 0.72;
+    const MH = 0.16;
+    const MD = 1.06;
     const body = new THREE.Mesh(
-      roundedBoxGeometry(1.0, 0.2, 1.7, 0.08),
-      new THREE.MeshPhysicalMaterial({ color: 0x14161b, roughness: 0.4, metalness: 0.6, clearcoat: 0.5, clearcoatRoughness: 0.4 }),
+      roundedBoxGeometry(MW, MH, MD, 0.05, 0.01),
+      new THREE.MeshPhysicalMaterial({ color: 0x12151e, roughness: 0.42, metalness: 0.55, clearcoat: 0.5, clearcoatRoughness: 0.4 }),
     );
     g.add(body);
-    addEdges(body, AMBER, 0.55);
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.006, 1.6), new THREE.MeshStandardMaterial({ color: 0x0b0c0f, metalness: 0.5, roughness: 0.6 }));
-    plate.position.y = 0.202;
+    addEdges(body, 0x06080d, 0.95, 28);
+    addEdges(body, AMBER, 0.42, 44);
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(MW - 0.04, 0.006, MD - 0.06), new THREE.MeshStandardMaterial({ color: 0x090b10, metalness: 0.5, roughness: 0.6 }));
+    plate.position.y = MH + 0.002;
     g.add(plate);
     const chrome = new THREE.MeshStandardMaterial({ color: 0xcfd3db, metalness: 1, roughness: 0.2 });
     const knobMat = new THREE.MeshStandardMaterial({ color: 0x1d2027, metalness: 0.8, roughness: 0.3 });
-    // EQ knob grid
+
+    // 4-channel EQ knob grid (compact, authentic club mixer density)
     for (let r = 0; r < 4; r++) {
-      for (let c = 0; c < 2; c++) {
-        const k = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.05, 20), knobMat);
-        k.position.set(-0.22 + c * 0.44, 0.23, -0.62 + r * 0.17);
+      for (let c = 0; c < 4; c++) {
+        const kx = -0.225 + c * 0.15;
+        const kz = -0.4 + r * 0.105;
+        const k = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.034, 14), knobMat);
+        k.position.set(kx, MH + 0.02, kz);
         g.add(k);
-        const tick = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.01, 0.04), new THREE.MeshBasicMaterial({ color: r % 2 ? AMBER : BLUE }));
-        tick.position.set(k.position.x, 0.256, k.position.z - 0.02);
+        const tick = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.008, 0.024), new THREE.MeshBasicMaterial({ color: r % 2 ? AMBER : 0x38bdf8 }));
+        tick.position.set(kx, MH + 0.039, kz - 0.01);
         g.add(tick);
       }
     }
-    // channel faders
-    for (const fx of [-0.22, 0.22]) {
-      const slot = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.006, 0.4), new THREE.MeshBasicMaterial({ color: 0x050506 }));
-      slot.position.set(fx, 0.206, 0.28);
+    // 4 vertical channel faders
+    for (let c = 0; c < 4; c++) {
+      const fx = -0.225 + c * 0.15;
+      const slot = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.005, 0.22), new THREE.MeshBasicMaterial({ color: 0x050506 }));
+      slot.position.set(fx, MH + 0.006, 0.14);
       g.add(slot);
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.03, 0.06), chrome);
-      cap.position.set(fx, 0.222, 0.2 + (fx > 0 ? 0.08 : -0.02));
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.022, 0.036), chrome);
+      cap.position.set(fx, MH + 0.016, 0.11 + (c % 2 === 0 ? -0.03 : 0.04));
       g.add(cap);
     }
+    // Illuminated performance pads (IMG_2279 style colored pad grid)
+    const padColors = [0x38bdf8, 0x22d3ee, AMBER, 0xf59e0b, 0x38bdf8, 0xa855f7, 0x34d399, AMBER];
+    for (let i = 0; i < 8; i++) {
+      const px = -0.26 + (i % 4) * 0.173;
+      const pz = i < 4 ? 0.3 : 0.375;
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.012, 0.045), new THREE.MeshBasicMaterial({ color: padColors[i] }));
+      pad.position.set(px, MH + 0.008, pz);
+      g.add(pad);
+    }
     // crossfader
-    const xf = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.03, 0.06), chrome);
-    xf.position.set(0, 0.22, 0.7);
+    const xf = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.022, 0.042), chrome);
+    xf.position.set(0, MH + 0.014, 0.455);
     g.add(xf);
-    // VU meter strip (instanced, driven by levels)
-    const vu = new THREE.InstancedMesh(new THREE.BoxGeometry(0.035, 0.012, 0.04), new THREE.MeshBasicMaterial({ color: 0xffffff }), 24);
+
+    // Front-facing headphone / mic I/O jacks (IMG_2278 / IMG_2280 detail)
+    for (let j = 0; j < 6; j++) {
+      const jack = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.014, 12), j < 2 ? new THREE.MeshBasicMaterial({ color: AMBER }) : chrome);
+      jack.rotation.x = Math.PI / 2;
+      jack.position.set(-0.22 + j * 0.088, MH * 0.45, MD / 2 + 0.004);
+      g.add(jack);
+    }
+
+    // Dual 12-segment live VU meters
+    const vu = new THREE.InstancedMesh(new THREE.BoxGeometry(0.022, 0.01, 0.026), new THREE.MeshBasicMaterial({ color: 0xffffff }), 24);
     vu.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(24 * 3), 3);
     for (let i = 0; i < 24; i++) {
       const col = i < 12 ? 0 : 1;
       const row = i % 12;
-      this.tmpMat.makeTranslation(-0.43 + col * 0.86, 0.211, -0.7 + row * 0.1);
+      this.tmpMat.makeTranslation(-0.32 + col * 0.64, MH + 0.009, -0.42 + row * 0.062);
       vu.setMatrixAt(i, this.tmpMat);
       vu.setColorAt(i, this.tmpColor.setHex(0x222630));
     }
     g.add(vu);
     this.scene.add(g);
     return vu;
+  }
+
+  /** Angled DJ laptop on matte-obsidian riser stand on viewer's left (matching IMG_2278 & IMG_2280). */
+  private buildLaptop(): THREE.Group {
+    const g = new THREE.Group();
+    g.position.set(-2.12, 0, CONSOLE_Z - 0.05);
+    g.rotation.y = 0.36;
+
+    const standMat = new THREE.MeshStandardMaterial({ color: 0x161a24, metalness: 0.85, roughness: 0.36 });
+    const base = new THREE.Mesh(roundedBoxGeometry(0.56, 0.032, 0.44, 0.02, 0.006), standMat);
+    g.add(base);
+    addEdges(base, 0x06080d, 0.9, 30);
+
+    // Cantilevered riser post + top tray
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.34, 0.05), standMat);
+    post.position.set(0, 0.17, -0.1);
+    post.rotation.x = 0.18;
+    g.add(post);
+    addEdges(post, 0x06080d, 0.9, 30);
+
+    const tray = new THREE.Group();
+    tray.position.set(0, 0.33, -0.02);
+    tray.rotation.x = 0.16;
+    g.add(tray);
+
+    const deckMat = new THREE.MeshPhysicalMaterial({ color: 0x1d222d, roughness: 0.35, metalness: 0.72, clearcoat: 0.4 });
+    const body = new THREE.Mesh(roundedBoxGeometry(0.76, 0.028, 0.52, 0.02, 0.005), deckMat);
+    tray.add(body);
+    addEdges(body, 0x06080d, 0.95, 28);
+
+    // Keyboard inset
+    const kb = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.005, 0.28), new THREE.MeshStandardMaterial({ color: 0x0c0e13, roughness: 0.7, metalness: 0.3 }));
+    kb.position.set(0, 0.017, -0.04);
+    tray.add(kb);
+
+    // Hinged lid angled at ~112°
+    const lidPivot = new THREE.Group();
+    lidPivot.position.set(0, 0.016, -0.25);
+    lidPivot.rotation.x = -0.34;
+    tray.add(lidPivot);
+
+    const lidBack = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.48, 0.022), deckMat);
+    lidBack.position.set(0, 0.24, 0);
+    lidPivot.add(lidBack);
+    addEdges(lidBack, 0x06080d, 0.95, 28);
+
+    // Illuminated DJ software screen CanvasTexture (dual waveforms + cue decks)
+    const screenTex = canvasTexture(512, 320, (ctx) => {
+      ctx.fillStyle = '#0b101b';
+      ctx.fillRect(0, 0, 512, 320);
+      // top bar
+      ctx.fillStyle = '#141b2d';
+      ctx.fillRect(0, 0, 512, 26);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(14, 9, 64, 8);
+      ctx.fillStyle = '#de8435';
+      ctx.fillRect(92, 9, 44, 8);
+      // waveform A (cobalt/cyan)
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(16, 40, 480, 56);
+      for (let x = 22; x < 490; x += 6) {
+        const amp = 8 + Math.abs(Math.sin(x * 0.06)) * 28 + Math.abs(Math.cos(x * 0.14)) * 12;
+        ctx.fillStyle = x < 240 ? '#38bdf8' : '#2563eb';
+        ctx.fillRect(x, 68 - amp / 2, 3, amp);
+      }
+      // waveform B (warm amber)
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(16, 108, 480, 56);
+      for (let x = 22; x < 490; x += 6) {
+        const amp = 6 + Math.abs(Math.cos(x * 0.055)) * 26 + Math.abs(Math.sin(x * 0.12)) * 14;
+        ctx.fillStyle = x < 280 ? '#f5b869' : '#de8435';
+        ctx.fillRect(x, 136 - amp / 2, 3, amp);
+      }
+      // dual mini deck circles
+      for (const [cx, col] of [[126, '#38bdf8'], [386, '#de8435']] as const) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(cx, 238, 44, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(cx, 238, 18, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // crate rows
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      for (let r = 0; r < 4; r++) {
+        ctx.fillRect(198, 200 + r * 22, 116, 12);
+      }
+    });
+    const screen = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.68, 0.42),
+      new THREE.MeshBasicMaterial({ map: screenTex }),
+    );
+    screen.position.set(0, 0.24, 0.013);
+    lidPivot.add(screen);
+
+    return g;
   }
 
   // ───────────── frame loop ─────────────
@@ -1334,8 +1493,12 @@ export class TurntableStage3D {
   private applyCamera(t = 0, beat = 0) {
     const c = this.cam;
     const sway = this.preset === 'booth_wide' ? 1 : 0.35;
-    this.camera.fov = c.fov - beat * 0.35;
-    this.camera.position.set(c.px + Math.sin(t * 0.31) * 0.16 * sway, c.py + Math.sin(t * 0.23 + 1) * 0.06 * sway, c.pz + Math.cos(t * 0.27) * 0.1 * sway);
+    this.camera.fov = c.fov - beat * 0.25;
+    this.camera.position.set(
+      c.px + Math.sin(t * 0.31) * 0.08 * sway,
+      c.py + Math.sin(t * 0.23 + 1) * 0.03 * sway,
+      c.pz + Math.cos(t * 0.27) * 0.05 * sway,
+    );
     this.camera.lookAt(c.tx, c.ty, c.tz);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld(true);
@@ -1412,19 +1575,19 @@ export class TurntableStage3D {
     this.eq.instanceMatrix.needsUpdate = true;
     if (this.eq.instanceColor) this.eq.instanceColor.needsUpdate = true;
 
-    // front LED strip
-    for (let i = 0; i < 40; i++) {
-      const k = i / 39;
+    // sleek recessed front LED strip along DJ table fascia (32 bars)
+    for (let i = 0; i < 32; i++) {
+      const k = i / 31;
       const mirror = Math.abs(k - 0.5) * 2; // 0 center .. 1 edges
       const energy = L.bass * (1 - mirror) * 1.2 + L.mid * (0.3 + mirror * 0.6) + L.high * mirror * 0.4;
-      const target = Math.min(1, 0.05 + energy * (0.75 + 0.25 * Math.sin(t * 4 + i * 0.7)) + be);
+      const target = Math.min(1, 0.08 + energy * (0.75 + 0.25 * Math.sin(t * 4 + i * 0.7)) + be);
       this.frontLevels[i] += (target - this.frontLevels[i]) * 0.35;
-      const h = 0.04 + this.frontLevels[i] * 0.5;
-      const x = -4.0 + k * 8.0;
-      const skip = Math.abs(x) < 0.8;
-      this.tmpMat.makeScale(1, skip ? 0.0001 : h, 1).setPosition(x, -0.42 - 0.2 + h / 2 - 0.05, 1.5 - 0.02);
+      const h = 0.015 + this.frontLevels[i] * 0.095;
+      const x = -1.75 + k * 3.5;
+      const skip = Math.abs(x) < 0.35;
+      this.tmpMat.makeScale(1, skip ? 0.0001 : h, 1).setPosition(x, -0.22 + h / 2, BOOTH_D / 2 + 0.01);
       this.frontBars.setMatrixAt(i, this.tmpMat);
-      this.tmpColor.setHex(BLUE).lerp(this.tmpColorB(AMBER), Math.min(1, this.frontLevels[i] * 1.3)).multiplyScalar(1.4);
+      this.tmpColor.setHex(x < 0 ? BLUE : AMBER).lerp(this.tmpColorB(0xffffff), Math.min(0.45, this.frontLevels[i] * 0.45)).multiplyScalar(1.35);
       this.frontBars.setColorAt(i, this.tmpColor);
     }
     this.frontBars.instanceMatrix.needsUpdate = true;

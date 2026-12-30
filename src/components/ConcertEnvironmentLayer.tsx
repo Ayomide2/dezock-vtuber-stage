@@ -111,7 +111,7 @@ export function ConcertBackdropLayer({ state, getLevels }: Props) {
       // Screen / Sky window bounds matched to the cel-shaded venue plates
       const isRooftop = venue === 'midnight_rooftop';
       const sx = isRooftop ? 300 : 356;
-      const sy = isRooftop ? 96 : 112;
+      const sy = isRooftop ? 112 : 122;
       const sw = isRooftop ? 1320 : 1208;
       const sh = isRooftop ? 560 : 690;
       const cx = W / 2;
@@ -211,41 +211,11 @@ export function ConcertBackdropLayer({ state, getLevels }: Props) {
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
-
-      // 5. GIANT GLOWING NYE 2027 COUNTDOWN TIMER directly above/behind Team Blue Girl's head!
-      ctx.globalCompositeOperation = 'source-over';
-      const clock = formatBackdropClock(targetMs, Date.now());
-      const timerY = isRooftop ? 176 : 196;
-
-      // Micro-label above countdown
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = '800 17px "Inter", "Helvetica Neue", Arial, sans-serif';
-      ctx.fillStyle = 'rgba(224, 244, 255, 0.9)';
-      ctx.shadowColor = 'rgba(56, 189, 248, 0.7)';
-      ctx.shadowBlur = 10;
-      ctx.fillText(clock.isZero ? 'HAPPY NEW YEAR • 1M1 STORIES IS LIVE' : 'EST MIDNIGHT • NEW YORK • TORONTO', cx, timerY - 62);
-
-      // Huge bold glowing countdown digits (amber-cream glow, 100% unobstructed above curls!)
-      ctx.font = '900 108px "Inter", "Helvetica Neue", Arial, sans-serif';
-      const digitGrad = ctx.createLinearGradient(cx, timerY - 52, cx, timerY + 52);
-      digitGrad.addColorStop(0, '#FFFDF6');
-      digitGrad.addColorStop(0.52, '#FFE0A3');
-      digitGrad.addColorStop(1, '#DE8435');
-
-      // Dark cel-shaded outline so digits stay 100% readable against bright swirls
-      ctx.lineWidth = 10;
-      ctx.strokeStyle = 'rgba(10, 14, 26, 0.86)';
-      ctx.lineJoin = 'round';
-      ctx.strokeText(clock.main, cx, timerY);
-
-      ctx.shadowColor = clock.isZero ? '#FF3B5C' : '#DE8435';
-      ctx.shadowBlur = 26 + smoothBass * 18 + smoothBeat * 14;
-      ctx.fillStyle = digitGrad;
-      ctx.fillText(clock.main, cx, timerY);
-      ctx.shadowBlur = 0;
-
       ctx.restore();
+
+      // 5. PHYSICAL TRUSS-MOUNTED 7-SEGMENT LED COUNTDOWN (modeled on IMG_2277.webp, bolted into overhead truss)
+      const clock = formatBackdropClock(targetMs, Date.now());
+      drawTrussLedScoreboard(ctx, cx, clock.main, clock.isZero, smoothBass, smoothBeat, t);
 
       // 6. Subtle beat-reactive sweeping anime spotlight beams from overhead truss
       ctx.save();
@@ -400,4 +370,304 @@ function hexRgba(hex: string, alpha: number): string {
   const g = (n >> 8) & 255;
   const b = n & 255;
   return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, alpha)).toFixed(3)})`;
+}
+
+// 7-segment LED bitmask: [A(top), B(tr), C(br), D(bottom), E(bl), F(tl), G(mid)]
+const SEG_MAP: Record<string, number[]> = {
+  '0': [1, 1, 1, 1, 1, 1, 0],
+  '1': [0, 1, 1, 0, 0, 0, 0],
+  '2': [1, 1, 0, 1, 1, 0, 1],
+  '3': [1, 1, 1, 1, 0, 0, 1],
+  '4': [0, 1, 1, 0, 0, 1, 1],
+  '5': [1, 0, 1, 1, 0, 1, 1],
+  '6': [1, 0, 1, 1, 1, 1, 1],
+  '7': [1, 1, 1, 0, 0, 0, 0],
+  '8': [1, 1, 1, 1, 1, 1, 1],
+  '9': [1, 1, 1, 1, 0, 1, 1],
+};
+
+function drawHexSegH(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, t: number) {
+  const c = t * 0.52;
+  ctx.beginPath();
+  ctx.moveTo(x + c, y);
+  ctx.lineTo(x + w - c, y);
+  ctx.lineTo(x + w, y + t / 2);
+  ctx.lineTo(x + w - c, y + t);
+  ctx.lineTo(x + c, y + t);
+  ctx.lineTo(x, y + t / 2);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawHexSegV(ctx: CanvasRenderingContext2D, x: number, y: number, t: number, h: number) {
+  const c = t * 0.52;
+  ctx.beginPath();
+  ctx.moveTo(x + t / 2, y);
+  ctx.lineTo(x + t, y + c);
+  ctx.lineTo(x + t, y + h - c);
+  ctx.lineTo(x + t / 2, y + h);
+  ctx.lineTo(x, y + h - c);
+  ctx.lineTo(x, y + c);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawSevenSegmentDigit(
+  ctx: CanvasRenderingContext2D,
+  ch: string,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  litColor: string,
+  coreColor: string,
+  glowColor: string,
+  ghostColor: string,
+  blur: number,
+) {
+  const t = Math.max(5, Math.round(w * 0.21));
+  const gap = 1.6;
+  const hw = w - t;
+  const vh = (h - t) / 2;
+  const mask = SEG_MAP[ch] ?? SEG_MAP['0'];
+
+  const drawSeg = (idx: number) => {
+    if (idx === 0) drawHexSegH(ctx, x + t / 2 + gap, y, hw - gap * 2, t);
+    else if (idx === 1) drawHexSegV(ctx, x + w - t, y + t / 2 + gap, t, vh - gap * 2);
+    else if (idx === 2) drawHexSegV(ctx, x + w - t, y + h / 2 + gap, t, vh - gap * 2);
+    else if (idx === 3) drawHexSegH(ctx, x + t / 2 + gap, y + h - t, hw - gap * 2, t);
+    else if (idx === 4) drawHexSegV(ctx, x, y + h / 2 + gap, t, vh - gap * 2);
+    else if (idx === 5) drawHexSegV(ctx, x, y + t / 2 + gap, t, vh - gap * 2);
+    else if (idx === 6) drawHexSegH(ctx, x + t / 2 + gap, y + (h - t) / 2, hw - gap * 2, t);
+  };
+
+  // Unlit ghost segments behind glass (makes it read as real hardware LED)
+  ctx.save();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = ghostColor;
+  for (let i = 0; i < 7; i++) drawSeg(i);
+
+  // Outer glowing LED pass
+  ctx.shadowColor = glowColor;
+  ctx.shadowBlur = blur;
+  ctx.fillStyle = litColor;
+  for (let i = 0; i < 7; i++) if (mask[i]) drawSeg(i);
+
+  // Hot filament inner pass (slightly tighter via globalAlpha)
+  ctx.shadowBlur = blur * 0.35;
+  ctx.globalAlpha = 0.65;
+  ctx.fillStyle = coreColor;
+  for (let i = 0; i < 7; i++) if (mask[i]) drawSeg(i);
+  ctx.restore();
+}
+
+function drawSevenSegmentColon(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  y: number,
+  h: number,
+  r: number,
+  litColor: string,
+  coreColor: string,
+  glowColor: string,
+  blur: number,
+  pulse: number,
+) {
+  ctx.save();
+  ctx.globalAlpha = 0.72 + pulse * 0.28;
+  ctx.shadowColor = glowColor;
+  ctx.shadowBlur = blur;
+  ctx.fillStyle = litColor;
+  for (const cy of [y + h * 0.33, y + h * 0.67]) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = coreColor;
+  ctx.globalAlpha = 0.7;
+  for (const cy of [y + h * 0.33, y + h * 0.67]) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 0.56, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/**
+ * Physical truss-mounted 7-segment LED countdown scoreboard modeled directly on IMG_2277.webp,
+ * bolted into the venue overhead steel truss with Spider-Verse ink contours, individual dark
+ * bezel cells, ghosted unlit LED segments, fiery coral-red glow, and acrylic glass sheen.
+ */
+function drawTrussLedScoreboard(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  displayText: string,
+  isZero: boolean,
+  smoothBass: number,
+  smoothBeat: number,
+  t: number,
+) {
+  const panelW = isZero ? 360 : 548;
+  const panelH = 122;
+  const px = cx - panelW / 2;
+  const py = 62;
+  const headerH = 26;
+
+  // 1. Overhead steel truss clamps & vertical hanger struts (physically bolted to truss)
+  ctx.save();
+  for (const sx of [px + 68, px + panelW - 68]) {
+    // Strut bar
+    ctx.fillStyle = '#252b38';
+    ctx.strokeStyle = '#07090e';
+    ctx.lineWidth = 3;
+    ctx.fillRect(sx - 9, 14, 18, py - 8);
+    ctx.strokeRect(sx - 9, 14, 18, py - 8);
+    // Highlight rib
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.fillRect(sx - 5, 14, 4, py - 8);
+    // Truss clamp bracket
+    ctx.fillStyle = '#191e28';
+    ctx.fillRect(sx - 16, 26, 32, 16);
+    ctx.strokeRect(sx - 16, 26, 32, 16);
+    // Mounting plate bolted into housing top
+    ctx.fillStyle = '#1e2431';
+    ctx.fillRect(sx - 20, py - 8, 40, 12);
+    ctx.strokeRect(sx - 20, py - 8, 40, 12);
+    // Bolts
+    ctx.fillStyle = '#64748b';
+    for (const bx of [sx - 11, sx + 11]) {
+      ctx.beginPath();
+      ctx.arc(bx, py - 2, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Subtle ambient LED spill onto surrounding truss
+  const spillColor = isZero ? '255, 184, 77' : '255, 59, 36';
+  const spill = ctx.createRadialGradient(cx, py + panelH * 0.55, 40, cx, py + panelH * 0.55, panelW * 0.72);
+  spill.addColorStop(0, `rgba(${spillColor}, ${(0.22 + smoothBass * 0.14).toFixed(3)})`);
+  spill.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = spill;
+  ctx.fillRect(px - 120, py - 50, panelW + 240, panelH + 130);
+
+  // 2. Outer matte-black beveled hardware housing with Spider-Verse ink border
+  ctx.shadowColor = 'rgba(0,0,0,0.68)';
+  ctx.shadowBlur = 22;
+  ctx.shadowOffsetY = 10;
+  const housingGrad = ctx.createLinearGradient(px, py, px, py + panelH);
+  housingGrad.addColorStop(0, '#1c212c');
+  housingGrad.addColorStop(0.18, '#0c0f16');
+  housingGrad.addColorStop(1, '#080a0f');
+  ctx.fillStyle = housingGrad;
+  ctx.beginPath();
+  ctx.roundRect(px, py, panelW, panelH, 8);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = '#040508';
+  ctx.stroke();
+
+  // Metallic inner bevel rim
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = 'rgba(203, 213, 225, 0.2)';
+  ctx.beginPath();
+  ctx.roundRect(px + 2.5, py + 2.5, panelW - 5, panelH - 5, 6);
+  ctx.stroke();
+
+  // Engraved hardware header strip
+  ctx.fillStyle = '#0a0d14';
+  ctx.fillRect(px + 10, py + 6, panelW - 20, headerH - 4);
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(px + 10, py + 6, panelW - 20, headerH - 4);
+
+  // Corner mounting rivets
+  ctx.fillStyle = '#475569';
+  for (const [rx, ry] of [
+    [px + 12, py + 12],
+    [px + panelW - 12, py + 12],
+    [px + 12, py + panelH - 12],
+    [px + panelW - 12, py + panelH - 12],
+  ]) {
+    ctx.beginPath();
+    ctx.arc(rx, ry, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Engraved label inside header
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '800 11.5px "Inter", "Helvetica Neue", Arial, sans-serif';
+  ctx.fillStyle = isZero ? '#ffd285' : 'rgba(226, 232, 240, 0.85)';
+  ctx.fillText(isZero ? 'HAPPY NEW YEAR  •  1M1 STORIES LIVE' : 'NYE 2027  •  EST MIDNIGHT  •  NYC / TOR', cx, py + 6 + (headerH - 4) / 2 + 0.5);
+
+  // 3. Individual recessed bezel cells (IMG_2277.webp multi-cell plastic mullions)
+  const chars = displayText.split('');
+  const innerX = px + 12;
+  const innerY = py + headerH + 6;
+  const innerW = panelW - 24;
+  const innerH = panelH - headerH - 16;
+  const gap = 5;
+  const unitWeights = chars.map((ch) => (ch === ':' ? 0.5 : 1));
+  const totalWeight = unitWeights.reduce((a, b) => a + b, 0);
+  const availW = innerW - gap * (chars.length - 1);
+
+  const litColor = isZero ? '#FFB84D' : '#FF4229';
+  const coreColor = isZero ? '#FFF7E0' : '#FFC499';
+  const glowColor = isZero ? '#DE8435' : '#FF2E1A';
+  const ghostColor = isZero ? 'rgba(255, 184, 77, 0.08)' : 'rgba(255, 58, 36, 0.085)';
+  const blur = 14 + smoothBass * 10 + smoothBeat * 8;
+  const colonPulse = 0.5 + 0.5 * Math.cos(t * Math.PI * 2);
+
+  let curX = innerX;
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
+    const cw = (unitWeights[i] / totalWeight) * availW;
+    // Recessed plastic cell frame
+    ctx.fillStyle = '#07090d';
+    ctx.fillRect(curX, innerY, cw, innerH);
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+    ctx.strokeRect(curX + 0.8, innerY + 0.8, cw - 1.6, innerH - 1.6);
+
+    const padX = Math.max(6, cw * 0.16);
+    const padY = 10;
+    if (ch === ':') {
+      drawSevenSegmentColon(ctx, curX + cw / 2, innerY + padY, innerH - padY * 2, 5.2, litColor, coreColor, glowColor, blur, colonPulse);
+    } else {
+      drawSevenSegmentDigit(
+        ctx,
+        ch,
+        curX + padX,
+        innerY + padY,
+        cw - padX * 2,
+        innerH - padY * 2,
+        litColor,
+        coreColor,
+        glowColor,
+        ghostColor,
+        blur,
+      );
+    }
+    curX += cw + gap;
+  }
+
+  // 4. Subtle diagonal acrylic glass reflection across the LED face
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(px + 10, innerY, panelW - 20, innerH, 3);
+  ctx.clip();
+  const glare = ctx.createLinearGradient(px + 40, innerY, px + 210, innerY + innerH);
+  glare.addColorStop(0, 'rgba(255,255,255,0)');
+  glare.addColorStop(0.45, 'rgba(255,255,255,0.065)');
+  glare.addColorStop(0.55, 'rgba(255,255,255,0.02)');
+  glare.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = glare;
+  ctx.fillRect(px + 10, innerY, panelW - 20, innerH);
+  ctx.restore();
+
+  ctx.restore();
 }
