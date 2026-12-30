@@ -1,0 +1,138 @@
+{
+  "version": "1.0",
+  "description": "Dezock NYE 2027 12-Track Curated Starter Playlist across 4 Energy Phases",
+  "tracks": [
+    {
+      "id": "trk-01",
+      "title": "Sultry Horizon",
+      "artist": "Team Blue Soundtracks",
+      "genre": "Afro-House",
+      "bpm": 105,
+      "energy": "Warm-Up",
+      "phase": "warmup",
+      "clearance": "epidemic",
+      "file": "/tracks/sultry_horizon.mp3"
+    },
+    {
+      "id": "trk-02",
+      "title": "Midnight Lagos",
+      "artist": "Amapiano Groove Lab",
+      "genre": "Amapiano",
+      "bpm": 112,
+      "energy": "Warm-Up",
+      "phase": "warmup",
+      "clearance": "twitch_dj_catalog",
+      "file": "/tracks/midnight_lagos.mp3"
+    },
+    {
+      "id": "trk-03",
+      "title": "Neon Vibe Check",
+      "artist": "Streetwear Audio",
+      "genre": "House",
+      "bpm": 110,
+      "energy": "Warm-Up",
+      "phase": "warmup",
+      "clearance": "epidemic",
+      "file": "/tracks/neon_vibe_check.mp3"
+    },
+    {
+      "id": "trk-04",
+      "title": "Log Drum Rising",
+      "artist": "Soweto Pulse",
+      "genre": "Amapiano",
+      "bpm": 116,
+      "energy": "Build-Up",
+      "phase": "buildup",
+      "clearance": "twitch_dj_catalog",
+      "file": "/tracks/log_drum_rising.mp3"
+    },
+    {
+      "id": "trk-05",
+      "title": "Electro Savannah",
+      "artist": "Afro EDM Project",
+      "genre": "Afro-House",
+      "bpm": 120,
+      "energy": "Build-Up",
+      "phase": "buildup",
+      "clearance": "epidemic",
+      "file": "/tracks/electro_savannah.mp3"
+    },
+    {
+      "id": "trk-06",
+      "title": "Suburban Heat",
+      "artist": "B2B Collective",
+      "genre": "House",
+      "bpm": 122,
+      "energy": "Build-Up",
+      "phase": "buildup",
+      "clearance": "epidemic",
+      "file": "/tracks/suburban_heat.mp3"
+    },
+    {
+      "id": "trk-07",
+      "title": "New Year Anthem 2027",
+      "artist": "Team Blue & Friends",
+      "genre": "Afro-House",
+      "bpm": 126,
+      "energy": "Peak & Midnight",
+      "phase": "peak",
+      "clearance": "twitch_dj_catalog",
+      "file": "/tracks/nye_anthem_2027.mp3"
+    },
+    {
+      "id": "trk-08",
+      "title": "Midnight Drop",
+      "artist": "Starlight Sound",
+      "genre": "EDM / House",
+      "bpm": 128,
+      "energy": "Peak & Midnight",
+      "phase": "peak",
+      "clearance": "epidemic",
+      "file": "/tracks/midnight_drop.mp3"
+    },
+    {
+      "id": "trk-09",
+      "title": "Festival Pulse",
+      "artist": "VTuber Stage Live",
+      "genre": "Club Anthem",
+      "bpm": 130,
+      "energy": "Peak & Midnight",
+      "phase": "peak",
+      "clearance": "epidemic",
+      "file": "/tracks/festival_pulse.mp3"
+    },
+    {
+      "id": "trk-10",
+      "title": "Deep Afterglow",
+      "artist": "Nightfall Beats",
+      "genre": "Deep House",
+      "bpm": 115,
+      "energy": "After-Hours",
+      "phase": "afterhours",
+      "clearance": "twitch_dj_catalog",
+      "file": "/tracks/deep_afterglow.mp3"
+    },
+    {
+      "id": "trk-11",
+      "title": "Starlight Groove",
+      "artist": "Urban Chill",
+      "genre": "R&B / House",
+      "bpm": 108,
+      "energy": "After-Hours",
+      "phase": "afterhours",
+      "clearance": "epidemic",
+      "file": "/tracks/starlight_groove.mp3"
+    },
+    {
+      "id": "trk-12",
+      "title": "Sunrise Fade",
+      "artist": "Team Blue Outro",
+      "genre": "Ambient House",
+      "bpm": 100,
+      "energy": "After-Hours",
+      "phase": "afterhours",
+      "clearance": "epidemic",
+      "file": "/tracks/sunrise_fade.mp3"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "event": "Dezock New Year's Eve 2027 Live Stage (New York • Toronto EST)",
+  "targetTimeUtc": "2027-01-01T05:00:00Z",
+  "timezone": "EST (UTC-5)",
+  "timeline": [
+    {
+      "cueId": "T-5:00",
+      "timeOffsetMin": -5,
+      "title": "Warm-Up Phase Finale",
+      "speaker": "Team Blue Girl & Kyle",
+      "script": "Alright 1m1 family, we are 5 minutes away from the New Year! Secure your drinks, lock in your final track votes, and get ready for the midnight drop!"
+    },
+    {
+      "cueId": "T-1:00",
+      "timeOffsetMin": -1,
+      "title": "Launch Speech & Vision",
+      "speaker": "Team Blue Girl",
+      "script": "As we close out 2026, we celebrate every creator, builder, and music lover here on 1m1stories.com. Thank you for making interactive 3D stages and live music a reality. Let's count down to 2027 together!"
+    },
+    {
+      "cueId": "T-0:15",
+      "timeOffsetMin": -0.25,
+      "title": "Countdown Intro",
+      "speaker": "Kyle & Team Blue",
+      "script": "Ten seconds on the clock! Get ready for 2027!"
+    },
+    {
+      "cueId": "T-0:10",
+      "timeOffsetMin": -0.16,
+      "title": "10..0 Countdown Cues",
+      "speaker": "All / Chat",
+      "script": "10... 9... 8... 7... 6... 5... 4... 3... 2... 1..."
+    },
+    {
+      "cueId": "00:00",
+      "timeOffsetMin": 0,
+      "title": "Midnight Drop Celebration",
+      "speaker": "Team Blue Girl & Kyle",
+      "script": "HAPPY NEW YEAR 2027! 🎆 Welcome to a brand new era of 1m1 Stories! Drop the peak afro-house anthem!"
+    },
+    {
+      "cueId": "T+0:30",
+      "timeOffsetMin": 0.5,
+      "title": "After-Party Resume",
+      "speaker": "Team Blue Girl",
+      "script": "The NYE After-Hours is officially underway! Keep voting, keep streaming, and let's ride into 2027!"
+    }
+  ]
+}
