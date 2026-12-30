@@ -14,6 +14,12 @@ export function StagePage() {
   const stageRef = useRef<TurntableStage3D | null>(null);
   const [ctl] = useState(() => new StageController());
   const state = useStageState(ctl.store);
+  const [hideAudioGate] = useState(() => {
+    const qp = new URLSearchParams(window.location.search);
+    const obs = qp.get('obs');
+    const autoplay = qp.get('autoplay');
+    return obs === '1' || obs === 'true' || autoplay === '1' || autoplay === 'true';
+  });
 
   const getLevels = useCallback(() => ctl.audio.levels, [ctl]);
   const getStage = useCallback(() => stageRef.current, [ctl]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -62,7 +68,7 @@ export function StagePage() {
         <div className="spiderverse-halftone" aria-hidden />
         <SceneShatterOverlay transition={state.sceneTransition} stageElRef={stageElRef} />
         <StageHud state={state} />
-        {!state.audioRunning && (
+        {!state.audioRunning && !hideAudioGate && (
           <button className="audio-gate" onClick={() => void ctl.tryStartAudio()}>
             ▶ Click to start audio
           </button>

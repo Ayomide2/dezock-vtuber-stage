@@ -1,15 +1,65 @@
-import type { Battle, BattleOption, Command, HostId, Track } from './types';
+import type { Battle, BattleOption, Command, HostId, Mood, Track } from './types';
 import { BATTLE_MS } from './types';
 
 const env = import.meta.env as unknown as { VITE_M1_API_BASE?: string; VITE_M1_MCP_TOKEN?: string };
-const base = env.VITE_M1_API_BASE?.replace(/\/+$/, '');
+const configuredBase = env.VITE_M1_API_BASE?.replace(/\/+$/, '') || '';
+const DEFAULT_M1_BASE = 'https://1m1stories.com';
+const TOKEN_STORAGE_KEY = 'dezock_m1_stage_token';
 
-/** `${VITE_M1_API_BASE}/api/live-stage/dezock`; null when the stage runs local-only. */
-export const REMOTE_URL: string | null = base ? `${base}/api/live-stage/dezock` : null;
+/** Primary 1M1 API base (defaults to https://1m1stories.com for Fish Audio Jen TTS). */
+export const API_BASE: string = configuredBase || DEFAULT_M1_BASE;
 
-const headers = (): Record<string, string> => {
-  const h: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json' };
-  if (env.VITE_M1_MCP_TOKEN) h.Authorization = `Bearer ${env.VITE_M1_MCP_TOKEN}`;
+/** `${VITE_M1_API_BASE}/api/live-stage/dezock`; null when stage polling runs local-only. */
+export const REMOTE_URL: string | null = configuredBase ? `${configuredBase}/api/live-stage/dezock` : null;
+
+/** Server-side Fish Audio (Jen Voice ID) TTS proxy on 1m1stories.com. */
+export const TTS_URL: string = `${API_BASE}/api/live-stage/tts`;
+
+/**
+ * Resolve the optional 1M1 stage bearer token without ever baking secrets into client bundles.
+ * Order: URL hash `#token=...` (imported & stripped from URL) -> localStorage -> VITE_M1_MCP_TOKEN.
+ */
+export function getStageToken(): string {
+  if (typeof window !== 'undefined') {
+    try {
+      const hash = window.location.hash;
+      if (hash && hash.includes('token=')) {
+        const params = new URLSearchParams(hash.replace(/^#/, ''));
+        const fromHash = params.get('token')?.trim();
+        if (fromHash) {
+          window.localStorage.setItem(TOKEN_STORAGE_KEY, fromHash);
+          params.delete('token');
+          const nextHash = params.toString();
+          window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${nextHash ? `#${nextHash}` : ''}`);
+          return fromHash;
+        }
+      }
+      const stored = window.localStorage.getItem(TOKEN_STORAGE_KEY)?.trim();
+      if (stored) return stored;
+    } catch {
+      /* storage unavailable in restricted iframe/sandbox */
+    }
+  }
+  return env.VITE_M1_MCP_TOKEN?.trim() || '';
+}
+
+export function setStageToken(token: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const clean = token.trim();
+    if (clean) window.localStorage.setItem(TOKEN_STORAGE_KEY, clean);
+    else window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+  } catch {
+    /* ignore storage errors */
+  }
+}
+
+export const hasStageToken = (): boolean => getStageToken().length > 0;
+
+const headers = (accept = 'application/json'): Record<string, string> => {
+  const h: Record<string, string> = { 'Content-Type': 'application/json', Accept: accept };
+  const token = getStageToken();
+  if (token) h.Authorization = `Bearer ${token}`;
   return h;
 };
 
@@ -28,6 +78,60 @@ export async function postLive(body: Record<string, unknown>): Promise<boolean> 
   } catch {
     return false;
   }
+}
+
+export interface FishTtsRequest {
+  text: string;
+  mood?: Mood;
+  host?: HostId;
+  signal?: AbortSignal;
+}
+
+const mapTtsMood = (mood?: Mood): 'hype' | 'chill' | 'shoutout' | 'countdown' => {
+  switch (mood) {
+    case 'hype':
+      return 'hype';
+    case 'celebrate':
+      return 'countdown';
+    case 'warm':
+      return 'shoutout';
+    default:
+      return 'chill';
+  }
+};
+
+/**
+ * Request spoken audio from the 1m1stories.com Fish Audio (Jen Voice ID) TTS proxy.
+ * Contract (#45): POST /api/live-stage/tts -> audio/mpeg binary stream (CORS + credentials enabled).
+ * Returns an object URL (caller must revoke if `blob:`) or a remote audio URL.
+ */
+export async function requestFishAudioTts(req: FishTtsRequest): Promise<string> {
+  const cleanText = req.text.trim().slice(0, 1000);
+  if (!cleanText) throw new Error('tts empty text');
+  const res = await fetch(TTS_URL, {
+    method: 'POST',
+    headers: headers('audio/mpeg, audio/*, application/json'),
+    credentials: 'include',
+    body: JSON.stringify({
+      text: cleanText,
+      mood: mapTtsMood(req.mood),
+    }),
+    signal: req.signal,
+  });
+  if (!res.ok) throw new Error(`tts ${res.status}`);
+  const ct = res.headers.get('content-type') ?? '';
+  if (ct.includes('json')) {
+    const j = (await res.json()) as Record<string, unknown>;
+    const u = j.url ?? j.audioUrl ?? j.audio_url;
+    if (typeof u !== 'string' || !u) throw new Error('tts missing audio url');
+    return u;
+  }
+  if (/audio|octet-stream/i.test(ct) || !ct) {
+    const blob = await res.blob();
+    if (blob.size < 128) throw new Error('tts audio empty');
+    return URL.createObjectURL(blob);
+  }
+  throw new Error(`unexpected tts content-type: ${ct}`);
 }
 
 /** Mirror a control-deck command to the 1M1 API so a remote OBS stage can pick it up. */
@@ -67,6 +171,7 @@ export function normalizeBattle(json: Record<string, unknown> | null, now = Date
       bpm: num(r.bpm) || undefined,
       file: r.file ? str(r.file) : undefined,
       epidemicId: r.epidemicId ? str(r.epidemicId) : undefined,
+      streamUrl: typeof r.streamUrl === 'string' ? r.streamUrl : typeof r.previewUrl === 'string' ? r.previewUrl : undefined,
     };
     return {
       id: i === 0 ? 'A' : 'B',

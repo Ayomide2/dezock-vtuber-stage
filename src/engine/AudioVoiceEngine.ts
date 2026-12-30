@@ -1,13 +1,17 @@
-import type { HostId, Mood, Track } from './types';
+import { requestFishAudioTts, TTS_URL } from './liveApi';
+import type { HostId, Mood, SfxKind, Track } from './types';
 
 /**
  * AudioVoiceEngine
  * ----------------
- * 1. Hybrid player: Epidemic Sound stream/preview OR local /tracks/<file>.mp3 through an HTML5 <audio>
- *    element wired into a Web Audio AnalyserNode. If neither is available the engine falls back to a
- *    warm procedural lo-fi/house groove so the stage can be tested immediately.
- * 2. Voice fallback chain: Epidemic prepared voice endpoint -> Fish Audio (Kyle/Jen) endpoint ->
- *    browser Web Speech API. All of them drive `isSpeaking` / `voice` for VTuber lip-sync.
+ * 1. Dual-deck DJ mixer (Deck A / Deck B + procedural demo groove) with per-deck BiquadFilter
+ *    sweeps and equal-power crossfades, supporting R2/HTTPS streams, Epidemic previews, and local
+ *    `/tracks/*.mp3`.
+ * 2. DJ Transition SFX engine: loads `/sfx/manifest.json` buffers with crisp procedural Web Audio
+ *    synth fallbacks (`riser`, `vinyl_brake`, `drop_impact`, `transition_sweep`, `crowd_swell`).
+ * 3. Voice fallback chain: 1m1stories.com Fish Audio (Jen Voice ID) proxy -> `VITE_FISH_AUDIO_URL`
+ *    -> `VITE_EPIDEMIC_VOICE_URL` -> browser Web Speech API. All drive `voice` / `isSpeaking`
+ *    through `voiceAnalyser` and smoothly duck the music bus.
  */
 
 export interface AudioLevels {
@@ -25,12 +29,26 @@ export interface AudioLevels {
 
 export type AudioMode = 'idle' | 'file' | 'demo';
 
+export interface PlayTrackOptions {
+  transition?: 'bridge' | 'cut';
+  crossfadeSec?: number;
+  /** Set to false when caller already orchestrated SFX (e.g. vinyl swap ritual). */
+  autoSfx?: boolean;
+}
+
 interface Env {
   VITE_EPIDEMIC_STREAM_URL?: string;
   VITE_EPIDEMIC_VOICE_URL?: string;
   VITE_FISH_AUDIO_URL?: string;
 }
 const env = import.meta.env as unknown as Env;
+
+const EXTRA_SFX_KINDS = ['record_scratch', 'countdown_braam', 'air_horn'] as const;
+export type AnySfxKind = SfxKind | (typeof EXTRA_SFX_KINDS)[number];
+const SFX_KINDS: readonly SfxKind[] = ['riser', 'vinyl_brake', 'drop_impact', 'transition_sweep', 'crowd_swell'];
+const ALL_SFX_KINDS: readonly AnySfxKind[] = [...SFX_KINDS, ...EXTRA_SFX_KINDS];
+const isAnySfxKind = (v: unknown): v is AnySfxKind => typeof v === 'string' && (ALL_SFX_KINDS as readonly string[]).includes(v);
+const isHttpUrl = (v?: string): boolean => !!v && /^https?:\/\//i.test(v);
 
 export const FALLBACK_PLAYLIST: Track[] = [
   { id: 'demo-warmup-1', title: 'Golden Hour Groove', artist: '1M1 House Band', genre: 'Afro-House', bpm: 108, phase: 'warm-up', energy: 3 },
@@ -53,27 +71,56 @@ function hash(str: string): number {
   return Math.abs(h);
 }
 
+/** Build an equal-power fade curve (`out`: cos, `in`: sin) for smooth DJ crossfades. */
+function equalPowerCurve(direction: 'in' | 'out', steps = 32): Float32Array<ArrayBuffer> {
+  const curve = new Float32Array(new ArrayBuffer(steps * 4));
+  for (let i = 0; i < steps; i++) {
+    const t = i / (steps - 1);
+    const val = direction === 'in' ? Math.sin(t * Math.PI * 0.5) : Math.cos(t * Math.PI * 0.5);
+    curve[i] = Math.max(0.0001, val);
+  }
+  return curve;
+}
+
+interface DeckNodes {
+  el: HTMLAudioElement;
+  filter: BiquadFilterNode | null;
+  gain: GainNode | null;
+  pauseTimer: number;
+}
+
 export class AudioVoiceEngine {
   ctx: AudioContext | null = null;
   playlist: Track[] = [];
   mode: AudioMode = 'idle';
-  voiceProvider = '—';
+  voiceProvider: string = TTS_URL ? 'Fish Audio · Jen' : 'Web Speech';
 
   readonly levels: AudioLevels = { bass: 0, mid: 0, high: 0, level: 0, beat: 0, voice: 0, isSpeaking: false };
 
   private master!: GainNode;
-  private fade!: GainNode;
+  private musicBus!: GainNode;
   private musicGain!: GainNode;
   private voiceGain!: GainNode;
+  private sfxGain!: GainNode;
   private demoBus!: GainNode;
+  private demoFilter!: BiquadFilterNode;
+  private demoFade!: GainNode;
   private padBus!: GainNode;
   private analyser!: AnalyserNode;
   private voiceAnalyser!: AnalyserNode;
   private freq = new Uint8Array(512);
   private voiceFreq = new Uint8Array(256);
-  private audioEl: HTMLAudioElement;
+
+  private decks: [DeckNodes, DeckNodes];
+  private activeDeck: 0 | 1 = 0;
   private voiceEl: HTMLAudioElement;
   private noiseBuf: AudioBuffer | null = null;
+
+  private sfxUrls = new Map<AnySfxKind, string>();
+  private sfxRaw = new Map<AnySfxKind, ArrayBuffer>();
+  private sfxBuffers = new Map<AnySfxKind, AudioBuffer>();
+  private sfxManifestPromise: Promise<void> | null = null;
+  private sfxDecodeStarted = false;
 
   private bassAvg = 0;
   private lastBeat = 0;
@@ -81,19 +128,30 @@ export class AudioVoiceEngine {
   private speakingFlag = false;
   private webSpeechSynthetic = false;
   private speakToken = 0;
+  private bridgeActive = false;
+  private demoStopTimer = 0;
   private demoState = { timer: 0, step: 0, next: 0, bpm: 118, root: 33, startedAt: 0 };
   private endedListeners = new Set<() => void>();
   private modeListeners = new Set<() => void>();
   private currentTrack: Track | null = null;
 
   constructor() {
-    this.audioEl = new Audio();
-    this.audioEl.crossOrigin = 'anonymous';
-    this.audioEl.preload = 'auto';
-    this.audioEl.loop = true; // loop until the stage swaps the vinyl (battle winner / next song)
+    const makeEl = (idx: 0 | 1) => {
+      const el = new Audio();
+      el.crossOrigin = 'anonymous';
+      el.preload = 'auto';
+      el.loop = true; // loop until the stage swaps the vinyl (battle winner / next song)
+      el.addEventListener('ended', () => {
+        if (this.activeDeck === idx) this.endedListeners.forEach((l) => l());
+      });
+      return el;
+    };
+    this.decks = [
+      { el: makeEl(0), filter: null, gain: null, pauseTimer: 0 },
+      { el: makeEl(1), filter: null, gain: null, pauseTimer: 0 },
+    ];
     this.voiceEl = new Audio();
     this.voiceEl.crossOrigin = 'anonymous';
-    this.audioEl.addEventListener('ended', () => this.endedListeners.forEach((l) => l()));
   }
 
   get running() {
@@ -116,7 +174,8 @@ export class AudioVoiceEngine {
 
   /** 0..1 progress through the current track (demo mode loops every 3 minutes). */
   get progress(): number {
-    if (this.mode === 'file' && this.audioEl.duration > 0) return this.audioEl.currentTime / this.audioEl.duration;
+    const activeEl = this.decks[this.activeDeck].el;
+    if (this.mode === 'file' && activeEl.duration > 0) return activeEl.currentTime / activeEl.duration;
     if (this.mode === 'demo' && this.ctx) return ((this.ctx.currentTime - this.demoState.startedAt) % 180) / 180;
     return 0;
   }
@@ -131,6 +190,8 @@ export class AudioVoiceEngine {
     } catch {
       /* gesture required */
     }
+    void this.loadSfxManifest();
+    this.decodeCachedSfx();
     this.modeListeners.forEach((l) => l());
     return this.running;
   }
@@ -140,40 +201,421 @@ export class AudioVoiceEngine {
     const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     const ctx = new Ctx({ latencyHint: 'interactive' });
     this.ctx = ctx;
+
     this.master = ctx.createGain();
     this.master.gain.value = 0.9;
+
+    this.musicBus = ctx.createGain();
+    this.musicBus.gain.value = 1;
+
     this.musicGain = ctx.createGain();
-    this.fade = ctx.createGain();
+    this.musicGain.gain.value = 1;
+
     this.voiceGain = ctx.createGain();
     this.voiceGain.gain.value = 1;
+
+    this.sfxGain = ctx.createGain();
+    this.sfxGain.gain.value = 0.88;
+
     this.demoBus = ctx.createGain();
     this.demoBus.gain.value = 0.55;
+    this.demoFilter = ctx.createBiquadFilter();
+    this.demoFilter.type = 'lowpass';
+    this.demoFilter.frequency.value = 20000;
+    this.demoFilter.Q.value = 0.8;
+    this.demoFade = ctx.createGain();
+    this.demoFade.gain.value = 1;
     this.padBus = ctx.createGain();
+
     this.analyser = ctx.createAnalyser();
     this.analyser.fftSize = 1024;
     this.analyser.smoothingTimeConstant = 0.7;
+
     this.voiceAnalyser = ctx.createAnalyser();
     this.voiceAnalyser.fftSize = 512;
     this.voiceAnalyser.smoothingTimeConstant = 0.5;
 
-    const fileSrc = ctx.createMediaElementSource(this.audioEl);
-    const voiceSrc = ctx.createMediaElementSource(this.voiceEl);
-    fileSrc.connect(this.fade);
-    this.demoBus.connect(this.fade);
+    // Wire dual HTML5 audio decks (A & B) with dedicated DJ filters and equal-power gains
+    for (const deck of this.decks) {
+      const src = ctx.createMediaElementSource(deck.el);
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 20000;
+      filter.Q.value = 0.8;
+      const gain = ctx.createGain();
+      gain.gain.value = 0.0001;
+      src.connect(filter).connect(gain).connect(this.musicBus);
+      deck.filter = filter;
+      deck.gain = gain;
+    }
+
+    // Demo groove chain
     this.padBus.connect(this.demoBus);
-    this.fade.connect(this.musicGain);
-    this.musicGain.connect(this.master);
+    this.demoBus.connect(this.demoFilter).connect(this.demoFade).connect(this.musicBus);
+
+    // Music bus -> voice-ducked musicGain -> master
+    this.musicBus.connect(this.musicGain).connect(this.master);
+
+    // SFX bus -> master (bypasses music fade & voice ducking so risers/drops stay crisp)
+    this.sfxGain.connect(this.master);
+
+    // Voice bus -> master + voiceAnalyser
+    const voiceSrc = ctx.createMediaElementSource(this.voiceEl);
     voiceSrc.connect(this.voiceGain);
     voiceSrc.connect(this.voiceAnalyser);
     this.voiceGain.connect(this.master);
+
     this.master.connect(this.analyser);
     this.analyser.connect(ctx.destination);
 
-    // reusable white-noise buffer for hats/claps
-    const len = ctx.sampleRate;
+    // Reusable 2-second white-noise buffer for hats/claps/risers/sweeps
+    const len = ctx.sampleRate * 2;
     this.noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = this.noiseBuf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+
+    this.decodeCachedSfx();
+  }
+
+  // ───────────────────────────── SFX manifest & synth ─────────────────────────────
+
+  private normalizeSfxPath(path: string): string {
+    if (isHttpUrl(path) || path.startsWith('/')) return path;
+    return `/sfx/${path.replace(/^\.?\//, '')}`;
+  }
+
+  /**
+   * Load DJ transition SFX paths from `/sfx/manifest.json` and prefetch their audio buffers.
+   * Missing files are harmless: `playSfx` seamlessly falls back to procedural Web Audio synthesis.
+   */
+  async loadSfxManifest(): Promise<void> {
+    if (this.sfxManifestPromise) return this.sfxManifestPromise;
+    this.sfxManifestPromise = (async () => {
+      try {
+        const res = await fetch('/sfx/manifest.json', { cache: 'no-store' });
+        if (!res.ok) return;
+        const json = (await res.json()) as unknown;
+        const register = (key: unknown, val: unknown) => {
+          if (!isAnySfxKind(key)) return;
+          if (typeof val === 'string' && val.trim()) {
+            this.sfxUrls.set(key, this.normalizeSfxPath(val.trim()));
+          } else if (val && typeof val === 'object') {
+            const obj = val as Record<string, unknown>;
+            const raw = obj.file ?? obj.url ?? obj.path ?? obj.src;
+            if (typeof raw === 'string' && raw.trim()) {
+              this.sfxUrls.set(key, this.normalizeSfxPath(raw.trim()));
+            }
+          }
+        };
+
+        if (Array.isArray(json)) {
+          for (const item of json) {
+            if (item && typeof item === 'object') {
+              const r = item as Record<string, unknown>;
+              register(r.id ?? r.kind ?? r.name, r.file ?? r.url ?? r.path ?? r.src);
+            }
+          }
+        } else if (json && typeof json === 'object') {
+          const root = json as Record<string, unknown>;
+          for (const group of [root.cues, root.files, root.sfx, root.assets, root.items]) {
+            if (Array.isArray(group)) {
+              for (const item of group) {
+                if (item && typeof item === 'object') {
+                  const r = item as Record<string, unknown>;
+                  register(r.id ?? r.kind ?? r.name, r.file ?? r.url ?? r.path ?? r.src);
+                }
+              }
+            } else if (group && typeof group === 'object') {
+              for (const [k, v] of Object.entries(group as Record<string, unknown>)) register(k, v);
+            }
+          }
+          // Also check top-level keys (flat manifest format: `{ riser: "/sfx/riser.mp3", ... }`)
+          for (const [k, v] of Object.entries(root)) register(k, v);
+        }
+
+        // Prefetch available SFX binaries in parallel
+        await Promise.all(
+          Array.from(this.sfxUrls.entries()).map(async ([kind, url]) => {
+            try {
+              const r = await fetch(url);
+              if (!r.ok) return;
+              const ct = r.headers.get('content-type') ?? '';
+              if (/html|text/i.test(ct)) return;
+              const ab = await r.arrayBuffer();
+              if (ab.byteLength > 256) this.sfxRaw.set(kind, ab);
+            } catch {
+              /* fallback synth will handle this kind */
+            }
+          }),
+        );
+        this.sfxDecodeStarted = false;
+        this.decodeCachedSfx();
+      } catch {
+        /* manifest absent — procedural synth fallbacks stay ready */
+      }
+    })();
+    return this.sfxManifestPromise;
+  }
+
+  private decodeCachedSfx() {
+    if (!this.ctx || this.sfxDecodeStarted || this.sfxRaw.size === 0) return;
+    this.sfxDecodeStarted = true;
+    const ctx = this.ctx;
+    for (const [kind, raw] of this.sfxRaw.entries()) {
+      if (this.sfxBuffers.has(kind)) continue;
+      // slice(0) because decodeAudioData detaches the ArrayBuffer
+      ctx.decodeAudioData(raw.slice(0))
+        .then((buf) => {
+          this.sfxBuffers.set(kind, buf);
+        })
+        .catch(() => {
+          /* keep procedural fallback */
+        });
+    }
+  }
+
+  /**
+   * Fire a DJ transition or hype SFX. Uses decoded `/sfx/*` AudioBuffer when loaded,
+   * otherwise synthesizes a punchy procedural Web Audio equivalent immediately.
+   */
+  playSfx(kind: AnySfxKind, volume = 0.85): void {
+    this.ensureContext();
+    const ctx = this.ctx;
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => undefined);
+    }
+
+    const buf = this.sfxBuffers.get(kind);
+    if (buf) {
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const g = ctx.createGain();
+      g.gain.value = Math.min(1.2, Math.max(0.05, volume));
+      src.connect(g).connect(this.sfxGain);
+      src.start();
+      return;
+    }
+
+    this.playSynthSfx(kind, Math.min(1.2, Math.max(0.05, volume)));
+  }
+
+  private playSynthSfx(kind: AnySfxKind, volume: number) {
+    const ctx = this.ctx;
+    if (!ctx || !this.noiseBuf) return;
+    const t = ctx.currentTime + 0.01;
+    const out = ctx.createGain();
+    out.gain.value = volume;
+    out.connect(this.sfxGain);
+
+    switch (kind) {
+      case 'riser': {
+        const dur = 1.85;
+        // Filtered noise climb
+        const nSrc = ctx.createBufferSource();
+        nSrc.buffer = this.noiseBuf;
+        nSrc.loop = true;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.Q.value = 4.2;
+        bp.frequency.setValueAtTime(280, t);
+        bp.frequency.exponentialRampToValueAtTime(6400, t + dur);
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.001, t);
+        ng.gain.exponentialRampToValueAtTime(0.36, t + dur - 0.08);
+        ng.gain.exponentialRampToValueAtTime(0.001, t + dur + 0.04);
+        nSrc.connect(bp).connect(ng).connect(out);
+        nSrc.start(t);
+        nSrc.stop(t + dur + 0.06);
+
+        // Upward pitch-sweeping synth shimmer
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(165, t);
+        osc.frequency.exponentialRampToValueAtTime(880, t + dur);
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(500, t);
+        lp.frequency.exponentialRampToValueAtTime(4800, t + dur);
+        const og = ctx.createGain();
+        og.gain.setValueAtTime(0.001, t);
+        og.gain.exponentialRampToValueAtTime(0.16, t + dur - 0.06);
+        og.gain.exponentialRampToValueAtTime(0.001, t + dur + 0.04);
+        osc.connect(lp).connect(og).connect(out);
+        osc.start(t);
+        osc.stop(t + dur + 0.06);
+        break;
+      }
+      case 'vinyl_brake': {
+        const dur = 0.72;
+        // Turntable platter spin-down resonance
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(290, t);
+        osc.frequency.exponentialRampToValueAtTime(30, t + dur);
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.Q.value = 3.5;
+        lp.frequency.setValueAtTime(2200, t);
+        lp.frequency.exponentialRampToValueAtTime(140, t + dur);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.32, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(lp).connect(g).connect(out);
+        osc.start(t);
+        osc.stop(t + dur + 0.04);
+
+        // Subtle needle friction noise
+        const nSrc = ctx.createBufferSource();
+        nSrc.buffer = this.noiseBuf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1800, t);
+        bp.frequency.exponentialRampToValueAtTime(260, t + dur);
+        bp.Q.value = 2.4;
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.18, t);
+        ng.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        nSrc.connect(bp).connect(ng).connect(out);
+        nSrc.start(t);
+        nSrc.stop(t + dur + 0.04);
+        break;
+      }
+      case 'drop_impact': {
+        // Sub-bass 808 boom
+        const sub = ctx.createOscillator();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(140, t);
+        sub.frequency.exponentialRampToValueAtTime(34, t + 0.62);
+        const sg = ctx.createGain();
+        sg.gain.setValueAtTime(0.85, t);
+        sg.gain.exponentialRampToValueAtTime(0.001, t + 0.78);
+        sub.connect(sg).connect(out);
+        sub.start(t);
+        sub.stop(t + 0.82);
+
+        // Punchy transient click + cinematic tail
+        const nSrc = ctx.createBufferSource();
+        nSrc.buffer = this.noiseBuf;
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(3800, t);
+        lp.frequency.exponentialRampToValueAtTime(180, t + 0.68);
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.42, t);
+        ng.gain.exponentialRampToValueAtTime(0.001, t + 0.72);
+        nSrc.connect(lp).connect(ng).connect(out);
+        nSrc.start(t);
+        nSrc.stop(t + 0.75);
+        break;
+      }
+      case 'transition_sweep': {
+        const dur = 1.15;
+        const nSrc = ctx.createBufferSource();
+        nSrc.buffer = this.noiseBuf;
+        nSrc.loop = true;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.Q.value = 3.2;
+        bp.frequency.setValueAtTime(380, t);
+        bp.frequency.exponentialRampToValueAtTime(3800, t + dur * 0.52);
+        bp.frequency.exponentialRampToValueAtTime(520, t + dur);
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.001, t);
+        ng.gain.linearRampToValueAtTime(0.32, t + dur * 0.48);
+        ng.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        nSrc.connect(bp).connect(ng).connect(out);
+        nSrc.start(t);
+        nSrc.stop(t + dur + 0.05);
+        break;
+      }
+      case 'crowd_swell': {
+        const dur = 1.8;
+        const freqs = [620, 1450, 2650];
+        for (const f0 of freqs) {
+          const nSrc = ctx.createBufferSource();
+          nSrc.buffer = this.noiseBuf;
+          nSrc.loop = true;
+          const bp = ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.Q.value = 2.6;
+          bp.frequency.setValueAtTime(f0 * 0.88, t);
+          bp.frequency.linearRampToValueAtTime(f0 * 1.14, t + dur * 0.55);
+          bp.frequency.linearRampToValueAtTime(f0 * 0.94, t + dur);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.16, t + dur * 0.45);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          nSrc.connect(bp).connect(g).connect(out);
+          nSrc.start(t, Math.random() * 0.7);
+          nSrc.stop(t + dur + 0.05);
+        }
+        break;
+      }
+      case 'record_scratch': {
+        // Quick chirpy forward-back vinyl scratch synth fallback
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(190, t);
+        osc.frequency.exponentialRampToValueAtTime(620, t + 0.09);
+        osc.frequency.exponentialRampToValueAtTime(160, t + 0.21);
+        osc.frequency.exponentialRampToValueAtTime(540, t + 0.31);
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 1400;
+        bp.Q.value = 2.8;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.32, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+        osc.connect(bp).connect(g).connect(out);
+        osc.start(t);
+        osc.stop(t + 0.38);
+        break;
+      }
+      case 'countdown_braam': {
+        const dur = 1.9;
+        for (const det of [-8, 0, 8]) {
+          const osc = ctx.createOscillator();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(65, t);
+          osc.frequency.exponentialRampToValueAtTime(48, t + dur);
+          osc.detune.value = det;
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(950, t);
+          lp.frequency.exponentialRampToValueAtTime(220, t + dur);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.24, t + 0.14);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          osc.connect(lp).connect(g).connect(out);
+          osc.start(t);
+          osc.stop(t + dur + 0.05);
+        }
+        break;
+      }
+      case 'air_horn': {
+        const dur = 0.65;
+        for (const f of [466.16, 587.33, 698.46]) {
+          const osc = ctx.createOscillator();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(f * 0.96, t);
+          osc.frequency.linearRampToValueAtTime(f, t + 0.05);
+          const bp = ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.value = 1400;
+          bp.Q.value = 1.6;
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.18, t + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          osc.connect(bp).connect(g).connect(out);
+          osc.start(t);
+          osc.stop(t + dur + 0.04);
+        }
+        break;
+      }
+    }
   }
 
   // ───────────────────────────── playlist ─────────────────────────────
@@ -188,17 +630,26 @@ export class AudioVoiceEngine {
         .filter((t): t is Record<string, unknown> => !!t && typeof t === 'object')
         .map((t, i): Track => {
           const title = String(t.title ?? `Track ${i + 1}`);
-          const file = typeof t.file === 'string' ? t.file : undefined;
+          const rawFile = typeof t.file === 'string' ? t.file.trim() : undefined;
+          const file = rawFile
+            ? isHttpUrl(rawFile) || rawFile.startsWith('/')
+              ? rawFile
+              : `/tracks/${rawFile}`
+            : undefined;
           return {
             id: String(t.id ?? slug(title) ?? `t${i}`),
             title,
             artist: String(t.artist ?? 'Unknown'),
+            label: t.label ? String(t.label) : undefined,
             genre: t.genre ? String(t.genre) : undefined,
             bpm: Number(t.bpm) || undefined,
-            energy: Number(t.energy) || undefined,
+            camelotKey: t.camelotKey ? String(t.camelotKey) : undefined,
+            energy: typeof t.energy === 'number' || typeof t.energy === 'string' ? t.energy : undefined,
             phase: t.phase ? String(t.phase) : undefined,
+            bridgeNote: t.bridgeNote ? String(t.bridgeNote) : undefined,
+            transitionSfx: t.transitionSfx ? String(t.transitionSfx) : undefined,
             clearance: t.clearance ? String(t.clearance) : undefined,
-            file: file && file.startsWith('/') ? file : file ? `/tracks/${file}` : undefined,
+            file,
             epidemicId: t.epidemicId ? String(t.epidemicId) : undefined,
             streamUrl: typeof t.streamUrl === 'string' ? t.streamUrl : typeof t.previewUrl === 'string' ? t.previewUrl : undefined,
           };
@@ -210,20 +661,26 @@ export class AudioVoiceEngine {
     return this.playlist;
   }
 
-  // ───────────────────────────── playback ─────────────────────────────
+  // ───────────────────────────── playback & DJ bridging ─────────────────────────────
 
   private async probe(url: string): Promise<boolean> {
     try {
       const res = await fetch(url, { method: 'HEAD' });
       const ct = res.headers.get('content-type') ?? '';
-      return res.ok && /audio|ogg|mpeg|octet-stream/i.test(ct);
+      return res.ok && /audio|ogg|mpeg|mp4|wav|octet-stream/i.test(ct);
     } catch {
       return false;
     }
   }
 
   private async resolveUrl(track: Track): Promise<string | null> {
-    if (track.streamUrl) return track.streamUrl;
+    // Support R2-hosted & external HTTPS streams directly
+    if (track.streamUrl && (isHttpUrl(track.streamUrl) || track.streamUrl.startsWith('/'))) {
+      return track.streamUrl;
+    }
+    if (track.file && isHttpUrl(track.file)) {
+      return track.file;
+    }
     if (track.epidemicId && env.VITE_EPIDEMIC_STREAM_URL) {
       const url = env.VITE_EPIDEMIC_STREAM_URL.replace('{id}', encodeURIComponent(track.epidemicId));
       try {
@@ -245,21 +702,168 @@ export class AudioVoiceEngine {
     return null;
   }
 
-  async playTrack(track: Track): Promise<AudioMode> {
+  private sweepDeckOut(deck: DeckNodes, seconds: number) {
+    if (!this.ctx || !deck.gain || !deck.filter) return;
+    const now = this.ctx.currentTime;
+    const dur = Math.max(0.25, seconds);
+
+    // High-pass DJ wash-out sweep
+    deck.filter.type = 'highpass';
+    deck.filter.Q.cancelScheduledValues(now);
+    deck.filter.Q.setValueAtTime(1.2, now);
+    deck.filter.Q.linearRampToValueAtTime(3.2, now + dur * 0.85);
+    deck.filter.frequency.cancelScheduledValues(now);
+    deck.filter.frequency.setValueAtTime(55, now);
+    deck.filter.frequency.exponentialRampToValueAtTime(2400, now + dur);
+
+    // Equal-power cosine fade-out
+    deck.gain.gain.cancelScheduledValues(now);
+    try {
+      deck.gain.gain.setValueCurveAtTime(equalPowerCurve('out'), now, dur);
+    } catch {
+      deck.gain.gain.setValueAtTime(Math.max(0.0001, deck.gain.gain.value), now);
+      deck.gain.gain.linearRampToValueAtTime(0.0001, now + dur);
+    }
+
+    window.clearTimeout(deck.pauseTimer);
+    deck.pauseTimer = window.setTimeout(() => {
+      deck.el.pause();
+    }, Math.ceil((dur + 0.08) * 1000));
+  }
+
+  private sweepDeckIn(deck: DeckNodes, seconds: number, filterOpen: boolean) {
+    if (!this.ctx || !deck.gain || !deck.filter) return;
+    const now = this.ctx.currentTime;
+    const dur = Math.max(0.25, seconds);
+    window.clearTimeout(deck.pauseTimer);
+
+    // Low-pass filter opens smoothly from warm club muffling to crisp full-range
+    deck.filter.type = 'lowpass';
+    deck.filter.Q.cancelScheduledValues(now);
+    deck.filter.frequency.cancelScheduledValues(now);
+    if (filterOpen) {
+      deck.filter.Q.setValueAtTime(2.6, now);
+      deck.filter.Q.linearRampToValueAtTime(0.7, now + dur);
+      deck.filter.frequency.setValueAtTime(420, now);
+      deck.filter.frequency.exponentialRampToValueAtTime(20000, now + dur);
+    } else {
+      deck.filter.Q.setValueAtTime(0.7, now);
+      deck.filter.frequency.setValueAtTime(20000, now);
+    }
+
+    // Equal-power sine fade-in
+    deck.gain.gain.cancelScheduledValues(now);
+    try {
+      deck.gain.gain.setValueCurveAtTime(equalPowerCurve('in'), now, dur);
+    } catch {
+      deck.gain.gain.setValueAtTime(0.0001, now);
+      deck.gain.gain.linearRampToValueAtTime(1, now + dur);
+    }
+  }
+
+  private sweepDemoOut(seconds: number) {
+    if (!this.ctx || !this.demoFade || !this.demoFilter) return;
+    const now = this.ctx.currentTime;
+    const dur = Math.max(0.25, seconds);
+    this.demoFilter.type = 'highpass';
+    this.demoFilter.Q.setValueAtTime(2.4, now);
+    this.demoFilter.frequency.cancelScheduledValues(now);
+    this.demoFilter.frequency.setValueAtTime(60, now);
+    this.demoFilter.frequency.exponentialRampToValueAtTime(2200, now + dur);
+
+    this.demoFade.gain.cancelScheduledValues(now);
+    try {
+      this.demoFade.gain.setValueCurveAtTime(equalPowerCurve('out'), now, dur);
+    } catch {
+      this.demoFade.gain.setValueAtTime(Math.max(0.0001, this.demoFade.gain.value), now);
+      this.demoFade.gain.linearRampToValueAtTime(0.0001, now + dur);
+    }
+    window.clearTimeout(this.demoStopTimer);
+    this.demoStopTimer = window.setTimeout(() => this.stopDemo(), Math.ceil((dur + 0.08) * 1000));
+  }
+
+  private sweepDemoIn(seconds: number, filterOpen: boolean) {
+    if (!this.ctx || !this.demoFade || !this.demoFilter) return;
+    const now = this.ctx.currentTime;
+    const dur = Math.max(0.25, seconds);
+    window.clearTimeout(this.demoStopTimer);
+    this.demoFilter.type = 'lowpass';
+    this.demoFilter.frequency.cancelScheduledValues(now);
+    if (filterOpen) {
+      this.demoFilter.Q.setValueAtTime(2.4, now);
+      this.demoFilter.Q.linearRampToValueAtTime(0.7, now + dur);
+      this.demoFilter.frequency.setValueAtTime(480, now);
+      this.demoFilter.frequency.exponentialRampToValueAtTime(20000, now + dur);
+    } else {
+      this.demoFilter.Q.setValueAtTime(0.7, now);
+      this.demoFilter.frequency.setValueAtTime(20000, now);
+    }
+    this.demoFade.gain.cancelScheduledValues(now);
+    try {
+      this.demoFade.gain.setValueCurveAtTime(equalPowerCurve('in'), now, dur);
+    } catch {
+      this.demoFade.gain.setValueAtTime(0.0001, now);
+      this.demoFade.gain.linearRampToValueAtTime(1, now + dur);
+    }
+  }
+
+  /**
+   * Begin a smooth DJ transition out of the current track: high-pass filter wash +
+   * equal-power fade-out + optional transition SFX (`vinyl_brake` or `transition_sweep`).
+   */
+  beginBridgeOut(seconds = 1.4, sfx: SfxKind | 'none' = 'vinyl_brake') {
+    if (!this.ctx) return;
+    this.bridgeActive = true;
+    if (this.mode === 'file') {
+      this.sweepDeckOut(this.decks[this.activeDeck], seconds);
+    } else if (this.mode === 'demo') {
+      this.sweepDemoOut(seconds);
+    }
+    if (sfx !== 'none' && this.mode !== 'idle') {
+      this.playSfx(sfx, 0.78);
+    }
+  }
+
+  /** Smoothly filter-sweep and fade the current music (used at the start of a vinyl swap). */
+  fadeOut(seconds = 1.2) {
+    this.beginBridgeOut(seconds, 'vinyl_brake');
+  }
+
+  async playTrack(track: Track, opts: PlayTrackOptions = {}): Promise<AudioMode> {
     this.ensureContext();
-    this.stopAll();
+    const wasPlaying = this.mode !== 'idle';
+    const isBridge = opts.transition !== 'cut' && (wasPlaying || this.bridgeActive);
+    const crossfadeSec = opts.crossfadeSec ?? (isBridge ? 1.25 : 0.45);
+    const outgoingDeck = this.decks[this.activeDeck];
+    const nextIdx: 0 | 1 = this.activeDeck === 0 ? 1 : 0;
+    const incomingDeck = this.decks[nextIdx];
+
+    // If switching tracks directly without a prior vinyl-swap bridgeOut, run an automatic DJ crossfade + SFX
+    if (wasPlaying && !this.bridgeActive && opts.transition !== 'cut') {
+      if (this.mode === 'file') this.sweepDeckOut(outgoingDeck, crossfadeSec);
+      else if (this.mode === 'demo') this.sweepDemoOut(crossfadeSec);
+      if (opts.autoSfx !== false) {
+        const preferred = isAnySfxKind(track.transitionSfx) ? track.transitionSfx : 'transition_sweep';
+        this.playSfx(preferred, 0.72);
+        window.setTimeout(() => this.playSfx('drop_impact', 0.8), Math.round(crossfadeSec * 520));
+      }
+    } else if (!isBridge) {
+      this.stopAll();
+    }
+
+    this.bridgeActive = false;
     this.currentTrack = track;
-    const now = this.ctx!.currentTime;
-    this.fade.gain.cancelScheduledValues(now);
-    this.fade.gain.setValueAtTime(0.0001, now);
-    this.fade.gain.linearRampToValueAtTime(1, now + 0.4);
 
     const url = await this.resolveUrl(track);
     if (url) {
       try {
-        this.audioEl.src = url;
-        this.audioEl.currentTime = 0;
-        await this.audioEl.play();
+        window.clearTimeout(incomingDeck.pauseTimer);
+        incomingDeck.el.src = url;
+        incomingDeck.el.currentTime = 0;
+        await incomingDeck.el.play();
+        if (this.mode === 'demo') this.sweepDemoOut(0.45);
+        this.activeDeck = nextIdx;
+        this.sweepDeckIn(incomingDeck, crossfadeSec, isBridge);
         this.mode = 'file';
         this.modeListeners.forEach((l) => l());
         return this.mode;
@@ -267,23 +871,22 @@ export class AudioVoiceEngine {
         /* autoplay blocked or decode error -> demo groove */
       }
     }
+
+    if (this.mode === 'file') this.sweepDeckOut(outgoingDeck, 0.5);
+    this.stopDemo();
     this.startDemo(track);
+    this.sweepDemoIn(crossfadeSec, isBridge);
     this.mode = 'demo';
     this.modeListeners.forEach((l) => l());
     return this.mode;
   }
 
-  /** Smoothly fade the current music (used at the start of a vinyl swap). */
-  fadeOut(seconds = 1.2) {
-    if (!this.ctx) return;
-    const now = this.ctx.currentTime;
-    this.fade.gain.cancelScheduledValues(now);
-    this.fade.gain.setValueAtTime(this.fade.gain.value, now);
-    this.fade.gain.linearRampToValueAtTime(0.0001, now + seconds);
-  }
-
   private stopAll() {
-    this.audioEl.pause();
+    for (const d of this.decks) {
+      window.clearTimeout(d.pauseTimer);
+      d.el.pause();
+    }
+    window.clearTimeout(this.demoStopTimer);
     this.stopDemo();
     this.mode = 'idle';
   }
@@ -507,10 +1110,11 @@ export class AudioVoiceEngine {
     L.voice += (voice - L.voice) * 0.45;
     L.isSpeaking = this.speakingFlag;
 
-    // duck music under voice
+    // duck music cleanly under Jen's voice (fast attack, smooth release)
     if (this.ctx && this.musicGain) {
-      const target = this.speakingFlag ? 0.38 : 1;
-      this.musicGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.25);
+      const target = this.speakingFlag ? 0.32 : 1;
+      const tau = this.speakingFlag ? 0.12 : 0.28;
+      this.musicGain.gain.setTargetAtTime(target, this.ctx.currentTime, tau);
     }
   }
 
@@ -525,23 +1129,37 @@ export class AudioVoiceEngine {
   }
 
   /**
-   * Speak with the fallback chain. Resolves with the provider that was used
-   * (`epidemic`, `fish-audio`, `web-speech`) or `none`.
+   * Speak with the Fish Audio · Jen primary chain.
+   * Priority:
+   *  1. 1m1stories.com Fish Audio (Jen Voice ID) TTS proxy (`TTS_URL`)
+   *  2. `VITE_FISH_AUDIO_URL` (optional custom endpoint)
+   *  3. `VITE_EPIDEMIC_VOICE_URL` (optional)
+   *  4. Browser Web Speech API fallback
    */
   async speak(text: string, opts: { host: HostId; mood?: Mood }): Promise<string> {
     this.ensureContext();
+    if (this.ctx?.state === 'suspended') {
+      this.ctx.resume().catch(() => undefined);
+    }
     this.stopSpeaking();
     const token = this.speakToken;
     const mood = opts.mood ?? 'chill';
     const chain: Array<[string, () => Promise<void>]> = [];
     const jenOrKyle = opts.host === 'team_blue_girl' ? 'jen' : 'kyle';
-    if (env.VITE_EPIDEMIC_VOICE_URL) {
-      chain.push(['epidemic', () => this.speakRemote(env.VITE_EPIDEMIC_VOICE_URL!, { text, host: opts.host, mood }, token)]);
+
+    if (TTS_URL) {
+      chain.push(['Fish Audio · Jen', () => this.speakFishProxy(text, opts.host, mood, token)]);
     }
     if (env.VITE_FISH_AUDIO_URL) {
-      chain.push(['fish-audio', () => this.speakRemote(env.VITE_FISH_AUDIO_URL!, { text, voice: jenOrKyle, host: opts.host, mood }, token)]);
+      chain.push([
+        'Fish Audio (Custom)',
+        () => this.speakRemote(env.VITE_FISH_AUDIO_URL!, { text, voice: jenOrKyle, host: opts.host, mood }, token),
+      ]);
     }
-    chain.push(['web-speech', () => this.speakWebSpeech(text, opts.host, mood, token)]);
+    if (env.VITE_EPIDEMIC_VOICE_URL) {
+      chain.push(['Epidemic Voice', () => this.speakRemote(env.VITE_EPIDEMIC_VOICE_URL!, { text, host: opts.host, mood }, token)]);
+    }
+    chain.push(['Web Speech (Fallback)', () => this.speakWebSpeech(text, opts.host, mood, token)]);
 
     for (const [name, run] of chain) {
       if (token !== this.speakToken) return 'cancelled';
@@ -551,7 +1169,7 @@ export class AudioVoiceEngine {
         await run();
         return name;
       } catch {
-        /* next provider */
+        /* fall through to next provider */
       }
     }
     this.voiceProvider = 'none';
@@ -559,9 +1177,25 @@ export class AudioVoiceEngine {
     return 'none';
   }
 
+  private async speakFishProxy(text: string, host: HostId, mood: Mood, token: number): Promise<void> {
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(() => ctrl.abort(), 14000);
+    let audioUrl: string;
+    try {
+      audioUrl = await requestFishAudioTts({ text, mood, host, signal: ctrl.signal });
+    } finally {
+      window.clearTimeout(timer);
+    }
+    if (token !== this.speakToken) {
+      if (audioUrl.startsWith('blob:')) URL.revokeObjectURL(audioUrl);
+      return;
+    }
+    await this.playVoiceUrl(audioUrl, token);
+  }
+
   private async speakRemote(url: string, body: Record<string, unknown>, token: number): Promise<void> {
     const ctrl = new AbortController();
-    const timer = window.setTimeout(() => ctrl.abort(), 9000);
+    const timer = window.setTimeout(() => ctrl.abort(), 10000);
     let audioUrl: string;
     try {
       const res = await fetch(url, {
@@ -585,7 +1219,10 @@ export class AudioVoiceEngine {
     } finally {
       window.clearTimeout(timer);
     }
-    if (token !== this.speakToken) return;
+    if (token !== this.speakToken) {
+      if (audioUrl.startsWith('blob:')) URL.revokeObjectURL(audioUrl);
+      return;
+    }
     await this.playVoiceUrl(audioUrl, token);
   }
 

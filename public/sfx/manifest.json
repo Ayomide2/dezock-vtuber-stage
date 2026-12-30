@@ -1,0 +1,75 @@
+{
+  "version": "1.0",
+  "generatedAt": "2026-12-30T18:52:00Z",
+  "normalizedLufs": -14,
+  "peakCeilingDb": -1.5,
+  "sampleRate": 44100,
+  "files": {
+    "riser": "/sfx/riser.mp3",
+    "transition_sweep": "/sfx/transition_sweep.mp3",
+    "drop_impact": "/sfx/drop_impact.mp3",
+    "vinyl_brake": "/sfx/vinyl_brake.mp3",
+    "crowd_swell": "/sfx/crowd_swell.mp3",
+    "record_scratch": "/sfx/record_scratch.mp3",
+    "countdown_braam": "/sfx/countdown_braam.mp3",
+    "air_horn": "/sfx/air_horn.mp3"
+  },
+  "cues": {
+    "riser": {
+      "file": "/sfx/riser.mp3",
+      "durationSec": 1.96,
+      "sizeBytes": 31832,
+      "role": "Pre-drop build tension into vinyl swap or phase jump",
+      "driveSource": "Essential-Sound-Effects-Bundle.zip :: Dramatic Buildup 4.MP3 (1tXeaDqJEzcEEXNd9Bwd9riCCaBCC7fTJ)"
+    },
+    "transition_sweep": {
+      "file": "/sfx/transition_sweep.mp3",
+      "durationSec": 5.43,
+      "sizeBytes": 87397,
+      "role": "Long 4-bar / 8-bar filter bridge sweep across BPM or genre shifts",
+      "driveSource": "u_adx0915qo1-epic-transition-418147.mp3 (1JeqEcVz4jxKqp2Sp0kk-zTgDDltawTw-)"
+    },
+    "drop_impact": {
+      "file": "/sfx/drop_impact.mp3",
+      "durationSec": 1.91,
+      "sizeBytes": 30997,
+      "role": "Downbeat slam on incoming track bar 1 or venue shatter",
+      "driveSource": "Essential-Sound-Effects-Bundle.zip :: Impact Hit - Launch.MP3 (1tXeaDqJEzcEEXNd9Bwd9riCCaBCC7fTJ)"
+    },
+    "vinyl_brake": {
+      "file": "/sfx/vinyl_brake.mp3",
+      "durationSec": 1.1,
+      "sizeBytes": 18040,
+      "role": "Turntable stop / scratch cut for hard tempo flips or half-time bridges",
+      "driveSource": "Essential-Sound-Effects-Bundle.zip :: Record Scratch 1.MP3 (1tXeaDqJEzcEEXNd9Bwd9riCCaBCC7fTJ)"
+    },
+    "crowd_swell": {
+      "file": "/sfx/crowd_swell.mp3",
+      "durationSec": 3.6,
+      "sizeBytes": 58164,
+      "role": "Live festival roar for 5x Power Vote winners, peak drops, and midnight 2027",
+      "driveSource": "Essential-Sound-Effects-Bundle.zip :: Crowd - Cheering - Large 2.MP3 (1tXeaDqJEzcEEXNd9Bwd9riCCaBCC7fTJ)"
+    },
+    "record_scratch": {
+      "file": "/sfx/record_scratch.mp3",
+      "durationSec": 2.09,
+      "sizeBytes": 33922,
+      "role": "Turntable scratch routine accent for SCRATCH_LEFT / SCRATCH_RIGHT clips",
+      "driveSource": "Essential-Sound-Effects-Bundle.zip :: DJ Record Scratching Turntables.MP3 (1tXeaDqJEzcEEXNd9Bwd9riCCaBCC7fTJ)"
+    },
+    "countdown_braam": {
+      "file": "/sfx/countdown_braam.mp3",
+      "durationSec": 2.85,
+      "sizeBytes": 46043,
+      "role": "Cinematic low-end braam stinger for NYE 2027 midnight countdown",
+      "driveSource": "Essential-Sound-Effects-Bundle.zip :: Braam 1.mp3 (1tXeaDqJEzcEEXNd9Bwd9riCCaBCC7fTJ)"
+    },
+    "air_horn": {
+      "file": "/sfx/air_horn.mp3",
+      "durationSec": 0.81,
+      "sizeBytes": 13442,
+      "role": "Classic DJ booth hype horn accent",
+      "driveSource": "Essential-Sound-Effects-Bundle.zip :: Air Horn - Short Burst.MP3 (1tXeaDqJEzcEEXNd9Bwd9riCCaBCC7fTJ)"
+    }
+  }
+}

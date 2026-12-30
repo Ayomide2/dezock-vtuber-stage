@@ -2,6 +2,12 @@
 
 Welcome to the Dezock VTuber Live Stage repository! Powered by Three.js, Anime.js, and 1m1 Stories.
 
+## Live Production (Cloudflare Pages)
+- **Stage**: https://dezock-vtuber-stage.pages.dev/ (OBS: `/?obs=1` hides the audio-start pill)
+- **Control Deck**: https://dezock-vtuber-stage.pages.dev/control
+- **NYE 2027 Playlist Flowchart**: https://dezock-vtuber-stage.pages.dev/playlist
+- Default venue is the **NYE 2027 Split-Flap Terminal** (`?venue=split_flap_terminal`); `concert_stage` and `midnight_rooftop` remain swappable. See `COLLAB_MILESTONES_CHECKLIST.md` for the takeover checklist.
+
 ## OBS Browser Source & Control Deck Setup
 - **OBS Stage URL**: `/` (1920x1080, 60fps, 16:9)
 - **Control Deck URL**: `/control` (Live Host Text Box, VTuber Expression Pad, 5-Min Auto-Poll Loop, 5x Power Vote metrics)

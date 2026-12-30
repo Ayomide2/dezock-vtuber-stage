@@ -17,9 +17,11 @@ import {
   type StageState,
   type Track,
   type TrackSource,
+  type VenueId,
 } from './types';
 
 export const CHANNEL_NAME = 'dezock-stage';
+const VENUE_ORDER: VenueId[] = ['split_flap_terminal', 'concert_stage', 'midnight_rooftop'];
 const DEMO_HANDLES = ['nyc_nova', 'tor_tunes', 'afrohouse_ade', 'midnight.mia', 'blue_kofi', 'amapiano_amy', 'dj_zainab', 'yungstoryteller'];
 
 /**
@@ -70,8 +72,14 @@ export class StageController {
     const qp = new URLSearchParams(location.search);
     this.demoTrickle = qp.has('demo');
     const urlVenue = qp.get('venue');
-    const initialVenue = urlVenue === 'midnight_rooftop' ? 'midnight_rooftop' : 'concert_stage';
+    const initialVenue: VenueId =
+      urlVenue === 'midnight_rooftop'
+        ? 'midnight_rooftop'
+        : urlVenue === 'concert_stage'
+          ? 'concert_stage'
+          : 'split_flap_terminal';
     const urlClip = qp.get('clip') as DjClipId | null;
+    void this.audio.loadSfxManifest();
     this.playlist = await this.audio.loadPlaylist();
     this.cursor = 0;
     const first = this.playlist[0];
@@ -81,6 +89,7 @@ export class StageController {
       nowPlaying: { track: first, source: 'playlist_auto', startedAt: Date.now() },
       battle: this.newBattle(),
       remote: REMOTE_URL ? 'ok' : 'off',
+      voiceProvider: this.audio.voiceProvider,
       actionClip: urlClip && DJ_CLIP_BY_ID[urlClip] ? { id: this.idSeq++, clip: urlClip, startedAt: Date.now() } : null,
     });
     this.stage?.setTrack(first, 'playlist_auto');
@@ -176,6 +185,9 @@ export class StageController {
       case 'startAudio':
         await this.tryStartAudio();
         break;
+      case 'playSfx':
+        this.audio.playSfx(cmd.sfx);
+        break;
     }
     this.broadcast(true);
   }
@@ -186,6 +198,9 @@ export class StageController {
     if (clip === 'IDLE_GROOVE') {
       this.store.set({ actionClip: null });
       return;
+    }
+    if ((clip === 'SCRATCH_LEFT' || clip === 'SCRATCH_RIGHT') && this.audio.running) {
+      this.audio.playSfx('record_scratch', 0.65);
     }
     const meta = DJ_CLIP_BY_ID[clip];
     const dur = durationOverrideMs ?? meta?.durationMs ?? null;
@@ -198,18 +213,21 @@ export class StageController {
     }
   }
 
-  triggerVenueShatter(target?: 'concert_stage' | 'midnight_rooftop') {
+  triggerVenueShatter(target?: VenueId) {
     const cur = this.store.get();
-    const next = target ?? (cur.venue === 'concert_stage' ? 'midnight_rooftop' : 'concert_stage');
+    const curIdx = VENUE_ORDER.indexOf(cur.venue);
+    const next: VenueId = target ?? VENUE_ORDER[(curIdx + 1 + VENUE_ORDER.length) % VENUE_ORDER.length];
     if (cur.sceneTransition) return;
     window.clearTimeout(this.shatterTimer);
     const id = this.idSeq++;
+    this.audio.playSfx('transition_sweep', 0.85);
     this.triggerClip('SHATTER_REACT', 1950);
     this.store.set({
       sceneTransition: { id, from: cur.venue, to: next, startedAt: Date.now() },
     });
     // Swap the underlying backdrop right at the midpoint behind the incoming shards
     window.setTimeout(() => {
+      this.audio.playSfx('drop_impact', 0.9);
       this.store.set({ venue: next });
     }, 1020);
     // Hype pop right as the new room locks in with impact shake
@@ -306,17 +324,31 @@ export class StageController {
         ? `The crowd has spoken. Up next: ${track.title} by ${track.artist}. 5 times power, locked in.`
         : `Rolling into ${track.title} by ${track.artist}.`;
     void this.say(intro, 'hype', true);
-    this.audio.fadeOut(1.4);
+    const prevSfx = s.nowPlaying?.track.transitionSfx;
+    const bridgeOutSfx = prevSfx === 'transition_sweep' ? 'transition_sweep' : 'vinyl_brake';
+    this.audio.beginBridgeOut(1.5, bridgeOutSfx);
     const swap = this.stage
       ? this.stage.triggerVinylSwap(track, source, {
+          onOldLifted: () => {
+            this.audio.playSfx('riser', 0.85);
+          },
           onNeedleDrop: () => {
+            this.audio.playSfx('drop_impact', 0.92);
+            if (source === '1m1_5x_winner') this.audio.playSfx('crowd_swell', 0.65);
             this.store.set({ nowPlaying: { track, source, startedAt: Date.now() } });
-            void this.audio.playTrack(track).then(() => this.store.set({ audioMode: this.audio.mode, audioRunning: this.audio.running }));
+            void this.audio
+              .playTrack(track, { transition: 'bridge', autoSfx: false })
+              .then(() => this.store.set({ audioMode: this.audio.mode, audioRunning: this.audio.running }));
           },
         })
-      : Promise.resolve().then(() => {
+      : Promise.resolve().then(async () => {
+          this.audio.playSfx('riser', 0.85);
+          await new Promise<void>((r) => window.setTimeout(r, 950));
+          this.audio.playSfx('drop_impact', 0.92);
+          if (source === '1m1_5x_winner') this.audio.playSfx('crowd_swell', 0.65);
           this.store.set({ nowPlaying: { track, source, startedAt: Date.now() } });
-          return this.audio.playTrack(track).then(() => undefined);
+          await this.audio.playTrack(track, { transition: 'bridge', autoSfx: false });
+          this.store.set({ audioMode: this.audio.mode, audioRunning: this.audio.running });
         });
     try {
       await swap;
@@ -374,9 +406,13 @@ export class StageController {
   private runBeat(b: NyeBeat) {
     if (b.camera) this.setCamera(b.camera);
     if (b.burst) {
+      this.audio.playSfx('drop_impact', 1.0);
+      this.audio.playSfx('crowd_swell', 0.95);
       this.store.set({ midnightAt: Date.now() });
       this.triggerClip('NYE_CELEBRATE', 18000);
       this.stage?.triggerMidnightBurst();
+    } else if (b.at <= 15 && b.at > 0) {
+      this.audio.playSfx('countdown_braam', 0.82);
     }
     void this.say(b.text, b.mood, true);
   }

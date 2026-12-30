@@ -1,17 +1,31 @@
 import { useEffect, useState } from 'react';
 import { StagePage } from './pages/StagePage';
 import { ControlDeckPage } from './pages/ControlDeckPage';
+import { PlaylistFlowchartPage } from './pages/PlaylistFlowchartPage';
 
-const isControlRoute = () => {
-  const { pathname, hash } = window.location;
-  return pathname.replace(/\/+$/, '').endsWith('/control') || hash === '#control' || hash.startsWith('#/control');
+type RouteId = 'stage' | 'control' | 'playlist';
+
+const resolveRoute = (): RouteId => {
+  const path = window.location.pathname.replace(/\/+$/, '');
+  const hash = window.location.hash;
+  if (path.endsWith('/control') || hash === '#control' || hash.startsWith('#/control')) {
+    return 'control';
+  }
+  if (path.endsWith('/playlist') || hash === '#playlist' || hash.startsWith('#/playlist')) {
+    return 'playlist';
+  }
+  return 'stage';
 };
 
-/** `/` = clean 16:9 OBS Browser Source stage, `/control` (or `#control`) = host control deck. */
+/**
+ * `/` = clean 16:9 OBS Browser Source stage,
+ * `/control` (or `#control`) = host control deck,
+ * `/playlist` (or `#playlist`) = NYE 2027 DJ Set Flowchart.
+ */
 export function App() {
-  const [control, setControl] = useState(isControlRoute);
+  const [route, setRoute] = useState<RouteId>(resolveRoute);
   useEffect(() => {
-    const on = () => setControl(isControlRoute());
+    const on = () => setRoute(resolveRoute());
     window.addEventListener('hashchange', on);
     window.addEventListener('popstate', on);
     return () => {
@@ -19,5 +33,7 @@ export function App() {
       window.removeEventListener('popstate', on);
     };
   }, []);
-  return control ? <ControlDeckPage /> : <StagePage />;
+  if (route === 'control') return <ControlDeckPage />;
+  if (route === 'playlist') return <PlaylistFlowchartPage />;
+  return <StagePage />;
 }

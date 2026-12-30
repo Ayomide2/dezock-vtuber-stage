@@ -3,7 +3,8 @@ import type { DjClipId } from './spiderversePack';
 export type HostId = 'team_blue_girl' | 'team_blue_boy' | 'kyle';
 export type Expression = 'idle' | 'talking' | 'hype';
 export type CameraPreset = 'booth_wide' | 'turntable_macro' | 'host_closeup';
-export type VenueId = 'concert_stage' | 'midnight_rooftop';
+export type VenueId = 'split_flap_terminal' | 'concert_stage' | 'midnight_rooftop';
+export type SfxKind = 'riser' | 'vinyl_brake' | 'drop_impact' | 'transition_sweep' | 'crowd_swell';
 export type TrackSource = '1m1_5x_winner' | 'playlist_auto';
 export type Mood = 'chill' | 'hype' | 'warm' | 'celebrate';
 
@@ -24,11 +25,15 @@ export interface Track {
   id: string;
   title: string;
   artist: string;
+  label?: string;
   genre?: string;
   bpm?: number;
-  energy?: number;
+  camelotKey?: string;
+  energy?: number | string;
   phase?: string;
-  clearance?: 'epidemic' | 'twitch_dj_catalog' | string;
+  bridgeNote?: string;
+  transitionSfx?: SfxKind | string;
+  clearance?: 'epidemic' | 'twitch_dj_catalog' | 'verify_twitch_catalog' | string;
   /** Local file under /public, e.g. /tracks/foo.mp3 */
   file?: string;
   epidemicId?: string;
@@ -121,7 +126,8 @@ export type Command =
   | { type: 'nextSong' }
   | { type: 'shoutoutDemo' }
   | { type: 'dryRunNye' }
-  | { type: 'startAudio' };
+  | { type: 'startAudio' }
+  | { type: 'playSfx'; sfx: SfxKind };
 
 export const HOST_LABEL: Record<HostId, string> = {
   team_blue_girl: 'Team Blue Kitsune',
@@ -130,11 +136,13 @@ export const HOST_LABEL: Record<HostId, string> = {
 };
 
 export const VENUE_LABEL: Record<VenueId, string> = {
+  split_flap_terminal: 'NYE 2027 Terminal',
   concert_stage: 'Spider-Verse Concert',
   midnight_rooftop: 'Spider-Verse Rooftop',
 };
 
 export const VENUE_IMAGE: Record<VenueId, string> = {
+  split_flap_terminal: '/assets/venues/split_flap_terminal.jpg',
   concert_stage: '/assets/venues/concert_stage.jpg',
   midnight_rooftop: '/assets/venues/midnight_rooftop.jpg',
 };
