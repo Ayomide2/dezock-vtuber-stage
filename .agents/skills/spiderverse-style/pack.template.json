@@ -1,0 +1,20 @@
+{
+  "id": "team_blue_girl_spiderverse",
+  "displayName": "Team Blue Girl (Spider-Verse)",
+  "style": "spiderverse",
+  "fpsStep": 12,
+  "states": {
+    "idle_closed": "idle_closed.png",
+    "idle_blink": "idle_blink.png",
+    "talk_mid": "talk_mid.png",
+    "talk_open": "talk_open.png",
+    "hype": "hype.png",
+    "scratch_left": "scratch_left.png",
+    "scratch_right": "scratch_right.png",
+    "shatter_react": "shatter_react.png"
+  },
+  "venues": {
+    "concert_stage": "venues/concert_stage.jpg",
+    "midnight_rooftop": "venues/midnight_rooftop.jpg"
+  }
+}
