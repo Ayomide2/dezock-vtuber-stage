@@ -1,6 +1,11 @@
 ---
 name: spiderverse-style
-description: Comic-book 3D art director skill translating VTuber DJ character animation packs (28 assets: turnaround sheet + 25 2-frame loops, lip-sync, DJ performance & reaction sprites + 2 venues) into a consistent Spider-Man: Into the Spider-Verse visual system using Nano Banana Edit-in-Place workflows.
+description: >-
+  Guides comic-book 3D Spider-Verse art direction for VTuber DJ character animation
+  packs and 16:9 livestream venues using Nano Banana Edit-in-Place, OpenPose/ControlNet
+  + IP-Adapter consistency locks, AI sprite sheets, and beat-synced 2D loop choreography.
+  Use this skill when generating or animating dezo.ck character sprites, dance cycles,
+  lip-sync visemes, DJ booth poses, or Spider-Verse venue plates.
 ---
 
 # Spider-Verse Style Skill (`spiderverse-style`)
@@ -24,6 +29,8 @@ Why this pack looks like **real 12fps *Spider-Verse* hand-inked animation** inst
 2. **Anticipation → Payoff Pairs (Snappy Comic Timing):** Big transitions pair a coiled anticipation frame with an explosive payoff frame (`vinyl_hold → drop_build → hype_1/2` for drops & swaps; `shatter_coil → shatter_boom` for venue shatters), matching classic animation squash-and-stretch and impact-frame punch.
 3. **Pixel-Locked Lip-Sync Visemes:** `idle_groove_1`, `idle_blink`, `talk_mid`, `talk_open`, and `talk_smile_open` are strictly **Edit-in-Place from `idle_groove_1.png`** touching *only* the eyes/mouth/brows. Because head, hair, and hoodie never shift a single pixel, syllable-driven open/close lip-sync reads as crisp 2D character animation with zero jitter.
 4. **Loop Pair Editing Rule:** Always generate Frame 2 by **Edit-in-Place from Frame 1** (NOT from scratch), shifting only the arm/head/shoulder/hair follow-through and optional comic speed lines.
+5. **4–8 Frame Dance & DJ Cycles (Progressive Disclosure):** For extended R&B/Hip-Hop/Afrobeats booth choreography (adapted from live DJ movement studies), OpenPose/ControlNet + IP-Adapter static-image pipelines, uniform AI sprite sheet grids, ping-pong looping, and beat-synced squash-and-stretch math, read [references/dj_choreography_and_sprite_loops.md](./references/dj_choreography_and_sprite_loops.md).
+6. **Choreography QC:** Validate loop alignment, 5-finger hands, headphone-cup contact, zero green spill, and zero venue crowds using the QC Checklist in [references/dj_choreography_and_sprite_loops.md](./references/dj_choreography_and_sprite_loops.md).
 
 ## 5-Batch Nano Banana Edit-in-Place Pipeline (28 Total Assets)
 1. **Batch 0 — Identity Lock (1 asset):** Generate `ref_sheet.png` (16:9 turnaround + expressions) from `refs/ref_team_blue_girl_sheet.jpg`. **STOP & APPROVE identity.**
