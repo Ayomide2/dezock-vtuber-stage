@@ -1,6 +1,6 @@
 import type { SpiderverseStateKey } from './spiderversePack';
 
-export type GenreKey = 'amapiano' | 'afrobeats' | 'rnb' | 'hiphop' | 'afrohouse';
+export type GenreKey = 'hiphop' | 'rnb' | 'afrobeats' | 'amapiano' | 'house' | 'edm';
 
 export interface GenreSubBeat {
   /** Exact timestamp range inside MINA Playgrnd Series (54:04). */
@@ -28,277 +28,58 @@ export interface GenreActionSequence {
   /** Video hold range in MINA Playgrnd Series (`MM:SS-MM:SS`). */
   videoTimestamp: string;
   durationSec: number;
-  /** Number of extracted reference frames in the contact sheet / analysis pass. */
+  /** Total extracted reference frames across all 6-panel pages (`pages * 6`). */
   frameCount: number;
+  /** Number of 6-panel Mina-highlighted pose-replacement pages for this scene. */
+  pageCount: number;
   /** Spine chapter anchor inside `playlist_flowchart.json`. */
   spineChapter: string;
   /** Combined sub-moves observed in the continuous camera hold. */
   subBeats: GenreSubBeat[];
   /** Playback step loop mapped onto the 25 static-mask Kitsune sprites. */
   steps: GenreActionStep[];
-  /** Optional drop-in folder for future bespoke Nano Banana sprite sheets (`{CUSTOM_PACK_BASE}/{id}/frame_01.png`). */
+  /** Optional drop-in folder for user-generated 6-panel replacement PNGs (`{CUSTOM_PACK_BASE}/{id}/frame_01.png`). */
   customPackSubdir: string;
   /** Whether this sequence is reserved primarily for NYE peak / countdown celebration. */
   isPeakShowcase?: boolean;
 }
 
 export const GENRE_LABEL: Record<GenreKey, string> = {
-  amapiano: 'Amapiano',
-  afrobeats: 'Afrobeats',
-  rnb: 'R&B',
   hiphop: 'Hip-Hop',
-  afrohouse: 'Afro-House',
+  rnb: 'R&B',
+  afrobeats: 'Afrobeats',
+  amapiano: 'Amapiano',
+  house: 'House',
+  edm: 'EDM',
 };
 
-/** Optional drop-in base path for user-generated MINA genre sprite sheets. */
+/** Optional drop-in base path for user-generated MINA 6-panel replacement sprite sheets. */
 export const CUSTOM_GENRE_PACK_BASE = '/assets/packs/kitsune_mina_genre';
 
 /**
- * 11 Genre-Mapped Continuous DJ Long-Hold Action Sequences extracted from
- * MINA Playgrnd Series (54:04, `/tmp/mina_analysis/mina_ref.mp4`).
+ * 6 Full Continuous DJ Long-Hold Scene Packs (25 six-panel pages = 150 frames total)
+ * extracted from MINA Playgrnd Series (54:04, `/tmp/mina_analysis/mina_ref.mp4`)
+ * covering the full open-format set: Hip-Hop -> R&B -> Afrobeats/Amapiano -> House -> EDM.
  *
- * Static porcelain Kitsune mask: ZERO lip-sync or blinking — all expression comes
- * from shoulder pops, head tilts, hand/arm choreography, headphone cueing, and deck work.
+ * Static porcelain Kitsune mask: ZERO lip-sync, ZERO blinking, ZERO facial expression changes.
  */
 export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
   {
-    id: 'amapiano_action_1',
-    genreKey: 'amapiano',
-    genreLabel: 'Amapiano',
-    label: 'Amapiano 1 · Bounce & Laptop Cue',
-    videoTimestamp: '00:43-00:48',
-    durationSec: 5,
-    frameCount: 10,
-    spineChapter: 'ch1 (Opener · 00:00-06:35)',
-    customPackSubdir: 'amapiano_action_1',
-    subBeats: [
-      {
-        timestamp: '00:43-00:46',
-        durationSec: 3,
-        move: 'Dance Sequence 1: side-angle shoulder bounce behind laptop stepping into front-facing double-arm raise with alternating index-finger point & chest groove.',
-      },
-      {
-        timestamp: '00:46-00:48',
-        durationSec: 2,
-        move: 'Turntable & Laptop Cue: drops smoothly onto CDJ mixer and reaches right arm across to cue laptop / turntable before crowd cut.',
-      },
-    ],
-    steps: [
-      { frameKey: 'idle_groove_1', beats: 1 },
-      { frameKey: 'hype_1', beats: 1 },
-      { frameKey: 'react_point_battle', beats: 1, rgbHit: true },
-      { frameKey: 'hype_2', beats: 1 },
-      { frameKey: 'mix_knobs_1', beats: 1 },
-      { frameKey: 'scratch_right_1', beats: 1 },
-      { frameKey: 'cue_headphones', beats: 1 },
-      { frameKey: 'mix_knobs_2', beats: 1 },
-    ],
-  },
-  {
-    id: 'amapiano_action_2',
-    genreKey: 'amapiano',
-    genreLabel: 'Amapiano',
-    label: 'Amapiano 2 · Log-Drum Sky Point',
-    videoTimestamp: '29:10-29:26',
-    durationSec: 16,
-    frameCount: 16,
-    spineChapter: 'ch5 (Percussive Lift · 27:23-35:43)',
-    customPackSubdir: 'amapiano_action_2',
-    subBeats: [
-      {
-        timestamp: '29:10-29:14',
-        durationSec: 4,
-        move: 'Low forward lean into decks -> double-hand log-drum shoulder bounce -> left-hand fader touch.',
-      },
-      {
-        timestamp: '29:15-29:20',
-        durationSec: 6,
-        move: 'Side-profile shoulder roll & two-hand chest rhythm, snapping back front onto the log-drum pocket.',
-      },
-      {
-        timestamp: '29:21-29:26',
-        durationSec: 6,
-        move: 'Big diagonal right-arm sky point (29:22) -> hand-behind-head groove (29:23) -> two-hand drop bounce & calm reset.',
-      },
-    ],
-    steps: [
-      { frameKey: 'mix_knobs_1', beats: 2 },
-      { frameKey: 'idle_groove_2', beats: 2 },
-      { frameKey: 'scratch_left_1', beats: 1 },
-      { frameKey: 'talk_mid', beats: 1 },
-      { frameKey: 'idle_groove_1', beats: 2 },
-      { frameKey: 'react_point_qr', beats: 2, rgbHit: true },
-      { frameKey: 'drop_build', beats: 2 },
-      { frameKey: 'hype_2', beats: 2 },
-      { frameKey: 'idle_groove_2', beats: 2 },
-    ],
-  },
-  {
-    id: 'rnb_action_1',
-    genreKey: 'rnb',
-    genreLabel: 'R&B',
-    label: 'R&B 1 · Pocket Sway & Wingspan',
-    videoTimestamp: '01:40-02:00',
-    durationSec: 20,
-    frameCount: 20,
-    spineChapter: 'ch1 (Jersey/R&B Flip · 00:00-06:35)',
-    customPackSubdir: 'rnb_action_1',
-    subBeats: [
-      {
-        timestamp: '01:40-01:46',
-        durationSec: 6,
-        move: 'Over-shoulder crowd check-in, turn front into rhythmic chest-level two-hand pocket groove & shoulder roll.',
-      },
-      {
-        timestamp: '01:47-01:54',
-        durationSec: 8,
-        move: 'Hands pull near collarbone -> wide open-arm sway -> cross-arm clasp & head-tilt shy-groove react -> upright pocket reset.',
-      },
-      {
-        timestamp: '01:55-02:00',
-        durationSec: 6,
-        move: 'Sweeping right-to-left diagonal arm wave across booth -> raised hand hype -> wide wingspan embrace.',
-      },
-    ],
-    steps: [
-      { frameKey: 'idle_groove_1', beats: 2 },
-      { frameKey: 'talk_open', beats: 2 },
-      { frameKey: 'idle_groove_2', beats: 2 },
-      { frameKey: 'react_smirk', beats: 2 },
-      { frameKey: 'react_laugh', beats: 2 },
-      { frameKey: 'talk_mid', beats: 2 },
-      { frameKey: 'shatter_coil', beats: 2 },
-      { frameKey: 'hype_1', beats: 2, rgbHit: true },
-      { frameKey: 'nye_celebrate', beats: 2 },
-      { frameKey: 'idle_groove_1', beats: 2 },
-    ],
-  },
-  {
-    id: 'rnb_action_2',
-    genreKey: 'rnb',
-    genreLabel: 'R&B',
-    label: 'R&B 2 · Vocal Pocket & Dual-Deck EQ',
-    videoTimestamp: '10:28-10:44',
-    durationSec: 16,
-    frameCount: 16,
-    spineChapter: 'ch2 (R&B Remix Pocket · 06:35-12:45)',
-    customPackSubdir: 'rnb_action_2',
-    subBeats: [
-      {
-        timestamp: '10:28-10:33',
-        durationSec: 5,
-        move: 'Centered two-hand EQ & fader sculpting with smooth torso sway.',
-      },
-      {
-        timestamp: '10:34-10:38',
-        durationSec: 5,
-        move: 'Right-hand chest tap & head-nod groove with subtle side glance.',
-      },
-      {
-        timestamp: '10:39-10:44',
-        durationSec: 6,
-        move: 'Crisp dual-deck knob adjustment -> forward lean into open vocal pocket.',
-      },
-    ],
-    steps: [
-      { frameKey: 'mix_knobs_1', beats: 2 },
-      { frameKey: 'mix_knobs_2', beats: 2 },
-      { frameKey: 'idle_groove_2', beats: 2 },
-      { frameKey: 'talk_smile_open', beats: 2 },
-      { frameKey: 'cue_headphones', beats: 2 },
-      { frameKey: 'mix_knobs_2', beats: 2 },
-      { frameKey: 'idle_groove_1', beats: 2 },
-      { frameKey: 'talk_mid', beats: 2 },
-    ],
-  },
-  {
-    id: 'afrobeats_action_1',
-    genreKey: 'afrobeats',
-    genreLabel: 'Afrobeats',
-    label: 'Afrobeats 1 · Wave, Jog & Guest Palm',
-    videoTimestamp: '02:06-02:18',
-    durationSec: 12,
-    frameCount: 12,
-    spineChapter: 'ch1 -> ch4 Bridge (02:06-02:18)',
-    customPackSubdir: 'afrobeats_action_1',
-    subBeats: [
-      {
-        timestamp: '02:06-02:08',
-        durationSec: 2,
-        move: 'Right arm raised high crowd wave while left hand stays anchored on deck.',
-      },
-      {
-        timestamp: '02:08-02:13',
-        durationSec: 5,
-        move: 'Drops into rhythmic CDJ jog-wheel & mixer fader work with steady head-nod & shoulder bounce.',
-      },
-      {
-        timestamp: '02:14-02:18',
-        durationSec: 5,
-        move: 'Turns left toward booth guest with expressive open-palm hand gesture & shoulder tilt.',
-      },
-    ],
-    steps: [
-      { frameKey: 'hype_1', beats: 2 },
-      { frameKey: 'scratch_right_1', beats: 1 },
-      { frameKey: 'scratch_right_2', beats: 1 },
-      { frameKey: 'mix_knobs_1', beats: 2 },
-      { frameKey: 'mix_knobs_2', beats: 2 },
-      { frameKey: 'talk_open', beats: 2 },
-      { frameKey: 'react_point_battle', beats: 2 },
-    ],
-  },
-  {
-    id: 'afrobeats_action_2',
-    genreKey: 'afrobeats',
-    genreLabel: 'Afrobeats',
-    label: 'Afrobeats 2 · Essence Chest Sway',
-    videoTimestamp: '39:19-39:29',
-    durationSec: 10,
-    frameCount: 10,
-    spineChapter: 'ch6 (R&B × Afrobeats · 35:43-42:47)',
-    customPackSubdir: 'afrobeats_action_2',
-    subBeats: [
-      {
-        timestamp: '39:19-39:22',
-        durationSec: 3,
-        move: 'Warm side-profile waist & shoulder sway looking left across the booth.',
-      },
-      {
-        timestamp: '39:23-39:25',
-        durationSec: 3,
-        move: 'Both hands brought to chest in heartfelt singalong groove.',
-      },
-      {
-        timestamp: '39:26-39:29',
-        durationSec: 4,
-        move: 'Arms swing wide open & overhead in joyful celebration before dropping back to decks.',
-      },
-    ],
-    steps: [
-      { frameKey: 'idle_groove_1', beats: 2 },
-      { frameKey: 'react_smirk', beats: 2 },
-      { frameKey: 'talk_smile_open', beats: 2 },
-      { frameKey: 'hype_2', beats: 2, rgbHit: true },
-      { frameKey: 'nye_celebrate', beats: 2 },
-      { frameKey: 'mix_knobs_1', beats: 2 },
-    ],
-  },
-  {
-    id: 'hiphop_action_1',
+    id: 'hiphop_bounce_scene_1',
     genreKey: 'hiphop',
     genreLabel: 'Hip-Hop',
     label: 'Hip-Hop 1 · Booth Lean & Shoulder Pop',
     videoTimestamp: '15:11-15:27',
     durationSec: 16,
-    frameCount: 16,
-    spineChapter: 'ch3 (Hip-Hop Bounce · 12:45-20:44)',
-    customPackSubdir: 'hiphop_action_1',
+    frameCount: 24,
+    pageCount: 4,
+    spineChapter: 'ch3 (Hip-Hop Bounce · 15:11-15:27)',
+    customPackSubdir: 'hiphop_bounce_scene_1',
     subBeats: [
       {
         timestamp: '15:11-15:15',
         durationSec: 4,
-        move: 'Wide booth lean & heavy half-time head-nod over CDJ platter.',
+        move: 'Wide booth lean & heavy half-time head-nod over deck platter.',
       },
       {
         timestamp: '15:16-15:21',
@@ -322,15 +103,16 @@ export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
     ],
   },
   {
-    id: 'hiphop_action_2',
+    id: 'hiphop_scratch_scene_2',
     genreKey: 'hiphop',
     genreLabel: 'Hip-Hop',
     label: 'Hip-Hop 2 · Clap Hype & Crossfader Drop',
     videoTimestamp: '18:26-18:41',
     durationSec: 15,
-    frameCount: 15,
-    spineChapter: 'ch3 (Hip-Hop Peak · 12:45-20:44)',
-    customPackSubdir: 'hiphop_action_2',
+    frameCount: 24,
+    pageCount: 4,
+    spineChapter: 'ch3 (Hip-Hop Peak · 18:26-18:41)',
+    customPackSubdir: 'hiphop_scratch_scene_2',
     subBeats: [
       {
         timestamp: '18:26-18:29',
@@ -345,7 +127,7 @@ export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
       {
         timestamp: '18:35-18:41',
         durationSec: 7,
-        move: 'Deep right-side lean toward crowd -> drop back onto crossfader.',
+        move: 'Deep right-side lean toward camera -> drop back onto crossfader.',
       },
     ],
     steps: [
@@ -359,15 +141,93 @@ export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
     ],
   },
   {
-    id: 'afrohouse_action_1',
-    genreKey: 'afrohouse',
-    genreLabel: 'Afro-House',
-    label: 'Afro-House 1 · 4×4 Lock & Arm Swing',
+    id: 'rnb_groove_scene_1',
+    genreKey: 'rnb',
+    genreLabel: 'R&B',
+    label: 'R&B 1 · Smooth Groove & Wingspan Sway',
+    videoTimestamp: '01:40-02:00',
+    durationSec: 20,
+    frameCount: 30,
+    pageCount: 5,
+    spineChapter: 'ch1 (R&B Pocket · 01:40-02:00)',
+    customPackSubdir: 'rnb_groove_scene_1',
+    subBeats: [
+      {
+        timestamp: '01:40-01:46',
+        durationSec: 7,
+        move: 'Back-glance groove & smooth chest bounce swaying across the booth.',
+      },
+      {
+        timestamp: '01:47-01:53',
+        durationSec: 7,
+        move: 'Head-tilt glide & sweeping wave hand motion tracking the vocal.',
+      },
+      {
+        timestamp: '01:54-02:00',
+        durationSec: 6,
+        move: 'Wide open-arm wingspan sway settling gently back over the mixer.',
+      },
+    ],
+    steps: [
+      { frameKey: 'idle_groove_1', beats: 2 },
+      { frameKey: 'idle_groove_2', beats: 2 },
+      { frameKey: 'talk_mid', beats: 2 },
+      { frameKey: 'talk_open', beats: 2 },
+      { frameKey: 'talk_smile_open', beats: 2 },
+      { frameKey: 'hype_2', beats: 2 },
+      { frameKey: 'mix_knobs_1', beats: 2 },
+    ],
+  },
+  {
+    id: 'afro_amapiano_scene_1',
+    genreKey: 'afrobeats',
+    genreLabel: 'Afrobeats / Amapiano',
+    label: 'Afro / Amapiano · Bounce & Deck Cue',
+    videoTimestamp: '00:44-00:48 + 02:06-02:18',
+    durationSec: 16,
+    frameCount: 24,
+    pageCount: 4,
+    spineChapter: 'ch1 (Afro & Amapiano · 00:44-00:48, 02:06-02:18)',
+    customPackSubdir: 'afro_amapiano_scene_1',
+    subBeats: [
+      {
+        timestamp: '00:44-00:48',
+        durationSec: 4,
+        move: 'Double-arm shoulder bounce stepping down to turntable & laptop cue.',
+      },
+      {
+        timestamp: '02:06-02:12',
+        durationSec: 7,
+        move: 'High wave -> jog-wheel/mixer bounce riding percussion shakers.',
+      },
+      {
+        timestamp: '02:13-02:18',
+        durationSec: 5,
+        move: 'Fader sculpt & warm side-palm gesture into next phrase.',
+      },
+    ],
+    steps: [
+      { frameKey: 'idle_groove_1', beats: 1 },
+      { frameKey: 'hype_1', beats: 1 },
+      { frameKey: 'react_point_battle', beats: 1, rgbHit: true },
+      { frameKey: 'hype_2', beats: 1 },
+      { frameKey: 'mix_knobs_1', beats: 1 },
+      { frameKey: 'scratch_right_1', beats: 1 },
+      { frameKey: 'cue_headphones', beats: 1 },
+      { frameKey: 'mix_knobs_2', beats: 1 },
+    ],
+  },
+  {
+    id: 'house_groove_scene_1',
+    genreKey: 'house',
+    genreLabel: 'House',
+    label: 'House 1 · 4×4 Lock & Arm Swing',
     videoTimestamp: '47:49-48:04',
     durationSec: 15,
-    frameCount: 15,
-    spineChapter: 'ch7 (Late-Night Afro Finale · 42:47-54:04)',
-    customPackSubdir: 'afrohouse_action_1',
+    frameCount: 24,
+    pageCount: 4,
+    spineChapter: 'ch7 (House Peak 4×4 · 47:49-48:04)',
+    customPackSubdir: 'house_groove_scene_1',
     subBeats: [
       {
         timestamp: '47:49-47:51',
@@ -382,7 +242,7 @@ export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
       {
         timestamp: '47:57-48:04',
         durationSec: 7,
-        move: 'Big sweeping arm swing & torso turn -> double-hand rhythmic clap groove.',
+        move: 'Big sweeping arm swing & torso turn -> rhythmic double-hand clap groove.',
       },
     ],
     steps: [
@@ -396,76 +256,41 @@ export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
     ],
   },
   {
-    id: 'afrohouse_action_2',
-    genreKey: 'afrohouse',
-    genreLabel: 'Afro-House',
-    label: 'Afro-House 2 · Wingspan & Ear-Cup Cue',
-    videoTimestamp: '50:29-50:41',
-    durationSec: 12,
-    frameCount: 12,
-    spineChapter: 'ch7 (Late-Night Afro Finale · 42:47-54:04)',
-    customPackSubdir: 'afrohouse_action_2',
-    subBeats: [
-      {
-        timestamp: '50:29-50:32',
-        durationSec: 4,
-        move: 'Deep lean & sweeping left-arm extension across the DJ booth.',
-      },
-      {
-        timestamp: '50:33-50:36',
-        durationSec: 4,
-        move: 'Focused CDJ jog-wheel & fader transition.',
-      },
-      {
-        timestamp: '50:37-50:41',
-        durationSec: 4,
-        move: 'Wide wingspan open-arm sway (50:39) -> crisp left-hand headphone ear-cup cue while right hand rides EQ (50:40-50:41).',
-      },
-    ],
-    steps: [
-      { frameKey: 'scratch_left_1', beats: 1 },
-      { frameKey: 'scratch_left_2', beats: 1 },
-      { frameKey: 'mix_knobs_2', beats: 2 },
-      { frameKey: 'vinyl_hold', beats: 2 },
-      { frameKey: 'shatter_boom', beats: 2, rgbHit: true },
-      { frameKey: 'cue_headphones', beats: 2 },
-      { frameKey: 'mix_knobs_1', beats: 2 },
-    ],
-  },
-  {
-    id: 'nye_peak_action_1',
-    genreKey: 'afrohouse',
-    genreLabel: 'Afro-House / NYE Peak',
-    label: 'NYE Peak 1 · Sky Salute & Sign-Off',
+    id: 'edm_peak_drop_scene_1',
+    genreKey: 'edm',
+    genreLabel: 'EDM',
+    label: 'EDM 1 · Festival Build & Sky Salute',
     videoTimestamp: '53:14-53:28',
     durationSec: 14,
-    frameCount: 14,
-    spineChapter: 'ch7 (Resurgence Finale · 52:30-54:04)',
-    customPackSubdir: 'nye_peak_action_1',
+    frameCount: 24,
+    pageCount: 4,
+    spineChapter: 'ch7 (EDM Festival Peak · 53:14-53:28)',
+    customPackSubdir: 'edm_peak_drop_scene_1',
     isPeakShowcase: true,
     subBeats: [
       {
         timestamp: '53:14-53:17',
         durationSec: 4,
-        move: 'Right arm sky-high celebratory salute over the booth.',
+        move: 'Right arm sky-high celebratory salute holding peak tension over booth.',
       },
       {
         timestamp: '53:18-53:21',
         durationSec: 4,
-        move: 'Energetic pocket chest bounce & crowd nod.',
+        move: 'High-energy pocket chest bounce & punchy head-nod on drop.',
       },
       {
         timestamp: '53:22-53:28',
         durationSec: 6,
-        move: 'Victory two-finger salute & wide crowd wave -> celebratory NYE sign-off.',
+        move: 'Victory double-arm salute & wide wave celebrating NYE 2027 drop.',
       },
     ],
     steps: [
+      { frameKey: 'drop_build', beats: 2 },
+      { frameKey: 'shatter_boom', beats: 2, rgbHit: true },
       { frameKey: 'hype_1', beats: 2, rgbHit: true },
-      { frameKey: 'idle_groove_2', beats: 2 },
       { frameKey: 'nye_celebrate', beats: 4, rgbHit: true },
       { frameKey: 'hype_2', beats: 2 },
-      { frameKey: 'talk_smile_open', beats: 2 },
+      { frameKey: 'idle_groove_2', beats: 2 },
     ],
   },
 ];
@@ -480,27 +305,52 @@ export const GENRE_ACTION_BY_ID: Record<string, GenreActionSequence> = Object.fr
  */
 export function inferGenreKey(genre?: string): GenreKey {
   const g = (genre ?? '').toLowerCase();
-  if (g.includes('amapiano')) return 'amapiano';
-  if (g.includes('afro-house') || g.includes('afrohouse') || g.includes('groove house') || g.includes('house')) {
-    return 'afrohouse';
+  if (
+    g.includes('edm') ||
+    g.includes('festival') ||
+    g.includes('big room') ||
+    g.includes('dubstep') ||
+    g.includes('bass') ||
+    g.includes('melodic edm') ||
+    g.includes('tech house')
+  ) {
+    return 'edm';
+  }
+  if (
+    g.includes('house') ||
+    g.includes('french house') ||
+    g.includes('groove house') ||
+    g.includes('afro-house') ||
+    g.includes('afrohouse') ||
+    g.includes('dance') ||
+    g.includes('electronic')
+  ) {
+    return 'house';
   }
   if (g.includes('hip-hop') || g.includes('hiphop') || g.includes('rap') || g.includes('trap')) {
     return 'hiphop';
   }
+  if (g.includes('amapiano')) return 'amapiano';
   if (g.includes('afrobeats') || g.includes('afropop') || g.includes('alté') || g.includes('alte')) {
     return 'afrobeats';
   }
   if (g.includes('r&b') || g.includes('rnb') || g.includes('soul')) {
     return 'rnb';
   }
-  return 'afrobeats';
+  return 'house';
 }
 
 export function getSequencesForGenre(genreKey: GenreKey, includePeakShowcase = false): GenreActionSequence[] {
+  if (genreKey === 'amapiano') {
+    const afro = GENRE_ACTION_SEQUENCES.filter((s) => s.genreKey === 'afrobeats');
+    if (afro.length > 0) return afro;
+  }
   const primary = GENRE_ACTION_SEQUENCES.filter(
     (s) => s.genreKey === genreKey && (includePeakShowcase || !s.isPeakShowcase),
   );
-  return primary.length > 0 ? primary : [GENRE_ACTION_SEQUENCES[0]];
+  if (primary.length > 0) return primary;
+  const fallbackWithPeak = GENRE_ACTION_SEQUENCES.filter((s) => s.genreKey === genreKey);
+  return fallbackWithPeak.length > 0 ? fallbackWithPeak : [GENRE_ACTION_SEQUENCES[0]];
 }
 
 /**
@@ -517,7 +367,7 @@ function sampleSequenceAt(
   elapsedMs: number,
   bpm: number,
 ): { frameKey: string; actionId: string; actionLabel: string; rgbHit: boolean } {
-  const safeBpm = Math.max(70, Math.min(160, bpm || 115));
+  const safeBpm = Math.max(70, Math.min(160, bpm || 120));
   const beatMs = 60000 / safeBpm;
   const totalBeats = seq.steps.reduce((acc, s) => acc + Math.max(1, s.beats), 0) || 1;
   const tBeats = (Math.max(0, elapsedMs) / beatMs) % totalBeats;
@@ -550,7 +400,7 @@ function sampleSequenceAt(
 export function resolveGenreSequenceFrame(
   actionId: string,
   elapsedMs: number,
-  bpm = 115,
+  bpm = 120,
 ): { frameKey: string; actionId: string; actionLabel: string; rgbHit: boolean } {
   const seq = GENRE_ACTION_BY_ID[actionId] ?? GENRE_ACTION_SEQUENCES[0];
   return sampleSequenceAt(seq, elapsedMs, bpm);
@@ -558,15 +408,15 @@ export function resolveGenreSequenceFrame(
 
 /**
  * Automatically rotate through the MINA genre choreography sequences matching `genreKey`
- * over `elapsedMs` (switching cleanly between `_action_1` and `_action_2` every sequence cycle).
+ * over `elapsedMs`.
  */
 export function resolveGenreActionFrame(
   genreKey: GenreKey,
   elapsedMs: number,
-  bpm = 115,
+  bpm = 120,
 ): { frameKey: string; actionId: string; actionLabel: string; rgbHit: boolean } {
-  const pool = getSequencesForGenre(genreKey, false);
-  const safeBpm = Math.max(70, Math.min(160, bpm || 115));
+  const pool = getSequencesForGenre(genreKey, genreKey === 'edm');
+  const safeBpm = Math.max(70, Math.min(160, bpm || 120));
   const beatMs = 60000 / safeBpm;
   const t = Math.max(0, elapsedMs);
 
