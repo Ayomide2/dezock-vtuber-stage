@@ -44,6 +44,10 @@ function NowPlayingCard({ state }: { state: StageState }) {
   return (
     <section className="card now-playing">
       <div className="eyebrow">
+        <span className="live-pill">
+          <i className="live-dot" />
+          LIVE
+        </span>
         <EqIcon />
         <span>NOW PLAYING</span>
         {state.swapping && <em className="swap-tag">VINYL SWAP</em>}
@@ -71,9 +75,9 @@ function Option({ o, share, leading }: { o: BattleOption; share: number; leading
         <small>{o.track.artist}</small>
       </div>
       <div className="opt-score">
-        <b>{optionScore(o)}</b>
+        <b>{Math.round(share * 100)}%</b>
         <small>
-          {Math.round(share * 100)}% · W{o.web} T{o.twitch}
+          {optionScore(o)} pts · W{o.web} T{o.twitch}
         </small>
       </div>
     </div>
@@ -95,24 +99,27 @@ function BattleCard({ state, now }: { state: StageState; now: number }) {
   return (
     <section className="card battle">
       <div className="eyebrow">
-        <span>5-MIN NEXT SONG BATTLE</span>
+        <span>NEXT SONG BATTLE</span>
         <em className="timer">{state.loopRunning ? mmss(Math.ceil(left / 1000)) : 'PAUSED'}</em>
       </div>
       <div className="progress">
         <i style={{ width: `${(elapsed * 100).toFixed(2)}%` }} />
       </div>
-      <Option o={A} share={shareA} leading={sa > sb} />
-      <Option o={B} share={1 - shareA} leading={sb > sa} />
+      <div className="opt-list">
+        <Option o={A} share={shareA} leading={sa > sb} />
+        <Option o={B} share={1 - shareA} leading={sb > sa} />
+      </div>
       <div className="versus-bar" title="combined 5x Web + 1x Twitch">
         <i className="vb-a" style={{ width: `${shareA * 100}%` }} />
         <i className="vb-b" style={{ width: `${(1 - shareA) * 100}%` }} />
       </div>
       <div className="versus-legend">
-        <span>
-          {WEB_WEIGHT}× WEB · {TWITCH_WEIGHT}× TWITCH
+        <span className="legend-pills">
+          <em className="pill-web">{WEB_WEIGHT}× WEB</em>
+          <em className="pill-twitch">{TWITCH_WEIGHT}× TWITCH</em>
         </span>
-        <span>
-          <b>{STUDIO_SHORT}</b> · <b>!vote 1/2</b>
+        <span className="legend-url">
+          <b>{STUDIO_SHORT}</b>
         </span>
       </div>
     </section>
