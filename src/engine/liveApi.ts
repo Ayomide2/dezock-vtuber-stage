@@ -1,4 +1,5 @@
-import type { Battle, BattleOption, Command, HostId, Mood, Track } from './types';
+import type { DjClipId } from './spiderversePack';
+import type { Battle, BattleOption, Command, HostId, Mood, Track, VenueId } from './types';
 import { BATTLE_MS } from './types';
 
 const env = import.meta.env as unknown as { VITE_M1_API_BASE?: string; VITE_M1_MCP_TOKEN?: string };
@@ -9,8 +10,11 @@ const TOKEN_STORAGE_KEY = 'dezock_m1_stage_token';
 /** Primary 1M1 API base (defaults to https://1m1stories.com for Fish Audio Jen TTS). */
 export const API_BASE: string = configuredBase || DEFAULT_M1_BASE;
 
-/** `${VITE_M1_API_BASE}/api/live-stage/dezock`; null when stage polling runs local-only. */
-export const REMOTE_URL: string | null = configuredBase ? `${configuredBase}/api/live-stage/dezock` : null;
+/** `${API_BASE}/api/live-stage/dezock`; null only when `?local` is passed in the URL. */
+export const REMOTE_URL: string | null =
+  typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('local')
+    ? null
+    : `${API_BASE}/api/live-stage/dezock`;
 
 /** Server-side Fish Audio (Jen Voice ID) TTS proxy on 1m1stories.com. */
 export const TTS_URL: string = `${API_BASE}/api/live-stage/tts`;
@@ -150,23 +154,63 @@ function toMs(v: unknown, fallback: number): number {
   return fallback;
 }
 
+const BOOTH_ACTION_MAP: Record<string, DjClipId> = {
+  pocket_groove: 'IDLE_GROOVE',
+  cue_and_mix: 'CUE_MIX',
+  scratch_left: 'SCRATCH_LEFT',
+  scratch_right: 'SCRATCH_RIGHT',
+  vinyl_swap: 'VINYL_SWAP',
+  drop_hype: 'DROP_HYPE',
+  nye_2027: 'NYE_CELEBRATE',
+  point_battle: 'REACT_POINT_BATTLE',
+  point_qr_5x: 'REACT_POINT_QR',
+  shatter_venue: 'SHATTER_REACT',
+};
+
+const VENUE_MAP: Record<string, VenueId> = {
+  nye_terminal: 'split_flap_terminal',
+  split_flap_terminal: 'split_flap_terminal',
+  concert_stage: 'concert_stage',
+  midnight_rooftop: 'midnight_rooftop',
+};
+
+function mapRemoteMood(raw?: string): Mood {
+  const m = (raw ?? '').toLowerCase();
+  if (m === 'shoutout' || m === 'warm') return 'warm';
+  if (m === 'countdown' || m === 'celebrate') return 'celebrate';
+  if (m === 'chill') return 'chill';
+  return 'hype';
+}
+
+function parseOptionLabel(label: string): { artist: string; title: string } {
+  const cleaned = label.replace(/^Option\s+[AB]\s*[·•:\-–—]\s*/i, '').trim();
+  const split = cleaned.split(/\s+[—–]\s+/);
+  if (split.length >= 2) {
+    return { artist: split[0].trim(), title: split.slice(1).join(' — ').trim() };
+  }
+  return { artist: '', title: cleaned || label };
+}
+
 /**
  * Tolerant normaliser for the live-stage payload. Accepted shape (extra fields ignored):
- * { battle|episode|active: { episodeId|id, endsAt, options|choices: [{ id, title, artist, bpm?, webVotes, twitchVotes }] } }
+ * { activePoll|battle|episode|active: { episodeId|id, endsAt|locksAt, options|choices: [{ id, title|label, artist?, bpm?, webVotes, twitchVotes }] } }
  */
 export function normalizeBattle(json: Record<string, unknown> | null, now = Date.now()): Battle | null {
   if (!json) return null;
-  const b = rec(json.battle) ?? rec(json.episode) ?? rec(json.active) ?? rec(json.currentEpisode);
+  const b = rec(json.activePoll) ?? rec(json.battle) ?? rec(json.episode) ?? rec(json.active) ?? rec(json.currentEpisode);
   if (!b) return null;
   const raw = (Array.isArray(b.options) ? b.options : Array.isArray(b.choices) ? b.choices : []) as unknown[];
   if (raw.length < 2) return null;
   const options = raw.slice(0, 2).map((o, i): BattleOption => {
     const r = rec(o) ?? {};
     const votes = rec(r.votes);
+    const explicitTitle = str(r.title);
+    const explicitArtist = str(r.artist);
+    const parsed = !explicitTitle && str(r.label) ? parseOptionLabel(str(r.label)) : { artist: '', title: `Option ${i + 1}` };
     const track: Track = {
       id: str(r.trackId, str(r.id, `opt${i}`)),
-      title: str(r.title, str(r.label, `Option ${i + 1}`)),
-      artist: str(r.artist, ''),
+      title: explicitTitle || parsed.title,
+      artist: explicitArtist || parsed.artist,
       genre: r.genre ? str(r.genre) : undefined,
       bpm: num(r.bpm) || undefined,
       file: r.file ? str(r.file) : undefined,
@@ -184,7 +228,7 @@ export function normalizeBattle(json: Record<string, unknown> | null, now = Date
   return {
     episodeId: str(b.episodeId, str(b.id, 'remote')),
     startedAt,
-    endsAt: toMs(b.endsAt, startedAt + BATTLE_MS),
+    endsAt: toMs(b.endsAt ?? b.locksAt, startedAt + BATTLE_MS),
     options,
   };
 }
@@ -196,40 +240,80 @@ export interface RemoteVote {
 
 export function extractVotes(json: Record<string, unknown> | null): RemoteVote[] {
   if (!json) return [];
+  const out: RemoteVote[] = [];
   const raw = json.recentWebVotes ?? json.recentVotes ?? json.shoutouts;
-  if (!Array.isArray(raw)) return [];
-  return raw
-    .map((v, i) => {
-      const r = rec(v);
-      if (!r) return null;
+  if (Array.isArray(raw)) {
+    for (let i = 0; i < raw.length; i++) {
+      const r = rec(raw[i]);
+      if (!r) continue;
       const weight = num(r.weight, 5);
       const source = str(r.source, 'web');
-      if (source === 'twitch' || weight < 5) return null;
+      if (source === 'twitch' || weight < 5) continue;
       const handle = str(r.handle, str(r.username, str(r.userName, str(r.name))));
-      if (!handle) return null;
-      return { id: str(r.id, `${handle}-${str(r.ts, String(i))}`), handle: handle.replace(/^@/, '') };
-    })
-    .filter((v): v is RemoteVote => !!v);
+      if (!handle) continue;
+      out.push({ id: str(r.id, `${handle}-${str(r.ts, String(i))}`), handle: handle.replace(/^@/, '') });
+    }
+  }
+  const st = rec(json.stage);
+  const soHandle = str(st?.lastShoutoutHandle).trim().replace(/^@/, '');
+  const soAt = str(st?.lastShoutoutAt).trim();
+  if (soHandle && soAt && num(st?.lastShoutoutWeight, 5) >= 5) {
+    out.push({ id: `so-${soAt}-${soHandle}`, handle: soHandle });
+  }
+  return out;
 }
 
 export function extractCommands(json: Record<string, unknown> | null): Array<{ id: string; command: Command }> {
-  if (!json || !Array.isArray(json.commands)) return [];
+  if (!json) return [];
   const out: Array<{ id: string; command: Command }> = [];
-  for (const c of json.commands) {
-    const r = rec(c);
-    const cmd = rec(r?.command) ?? r;
-    if (!r || !cmd || typeof cmd.type !== 'string') continue;
-    out.push({ id: str(r.id, JSON.stringify(cmd)), command: cmd as unknown as Command });
+  if (Array.isArray(json.commands)) {
+    for (const c of json.commands) {
+      const r = rec(c);
+      const cmd = rec(r?.command) ?? r;
+      if (!r || !cmd || typeof cmd.type !== 'string') continue;
+      out.push({ id: str(r.id, JSON.stringify(cmd)), command: cmd as unknown as Command });
+    }
+  }
+  const st = rec(json.stage);
+  if (st) {
+    const msg = str(st.hostMessage).trim();
+    const msgAt = str(st.hostMessageAt).trim();
+    if (msg && msgAt) {
+      out.push({
+        id: `msg-${msgAt}`,
+        command: { type: 'say', text: msg, mood: mapRemoteMood(str(st.hostMood)), speak: true },
+      });
+    }
+    const trk = rec(st.currentTrack);
+    if (trk) {
+      const actionId = str(trk.lastBoothAction).trim();
+      const actionAt = str(trk.lastBoothActionAt).trim();
+      const clip = BOOTH_ACTION_MAP[actionId];
+      if (clip && actionAt) {
+        out.push({ id: `act-${actionAt}`, command: { type: 'playClip', clip } });
+      }
+      const cmdName = str(trk.command).trim();
+      const cmdAt = str(trk.commandAt).trim();
+      if (cmdName === 'next_track' && cmdAt) {
+        out.push({ id: `cmd-${cmdAt}`, command: { type: 'nextSong' } });
+      }
+      const venueKey = str(trk.venue).trim();
+      const mappedVenue = VENUE_MAP[venueKey];
+      if (mappedVenue && venueKey !== 'nye_terminal' && venueKey !== 'split_flap_terminal') {
+        out.push({ id: `venue-${venueKey}`, command: { type: 'shatterVenue', venue: mappedVenue } });
+      }
+    }
   }
   return out;
 }
 
 export function extractActiveHost(json: Record<string, unknown> | null): HostId | null {
   if (!json) return null;
-  const raw = str(json.activeHost).toLowerCase().replace(/[^a-z0-9]+/g, '_');
-  if (raw === 'team_blue_girl' || raw === 'jen') return 'team_blue_girl';
-  if (raw === 'team_blue_boy') return 'team_blue_boy';
-  if (raw === 'kyle') return 'kyle';
+  const st = rec(json.stage);
+  const raw = str(st?.activeHost ?? json.activeHost).toLowerCase().replace(/[^a-z0-9]+/g, '_');
+  if (raw.includes('girl') || raw.includes('jen') || raw.includes('kitsune')) return 'team_blue_girl';
+  if (raw.includes('boy')) return 'team_blue_boy';
+  if (raw.includes('kyle')) return 'kyle';
   return null;
 }
 

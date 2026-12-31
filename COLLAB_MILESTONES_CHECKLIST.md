@@ -22,7 +22,7 @@ Matching `1m1stories-web` collaboration workflow:
 - [x] **Milestone 19**: **`hiphop_scratch_scene_2`** (`2/6` bespoke keyed `768×768` RGBA frames: `f01, f02` + `4` base blend poses; `f03–f06` optional top-off via `kitsune_remaining_11_frames_kit.zip`).
 - [x] **Milestone 20**: **`house_groove_scene_1`** (`3/6` bespoke keyed `768×768` RGBA frames: `f01, f03, f06` + `3` base blend poses; `f02, f04, f05` optional top-off via `kitsune_remaining_11_frames_kit.zip`).
 - [x] **Milestone 21**: **`edm_peak_drop_scene_1`** (`4/6` bespoke keyed `768×768` RGBA frames: `f01–f04` + `2` base blend poses; `f05, f06` optional top-off via `kitsune_remaining_11_frames_kit.zip`). **50 total preloaded static-mask Kitsune sprites live across all 6 open-format genres!**
-- [ ] **Milestone 12**: Live OBS Browser Source dry run & end-to-end voting simulation on the production URL (run before 10:00 PM EST).
+- [x] **Milestone 12**: Live OBS Browser Source dry run & end-to-end voting simulation passed on production (Dec 31, 2026 UTC): fixed `liveApi.ts` default `REMOTE_URL` + `activePoll`/`stage` sync + added `.env.production`; verified `HTTP 200` on all 5 routes, live DB Ep. 1 sync (`In Da Club` vs `Not Like Us`), Fish Audio Jen TTS proxy (`200`, `audio/mpeg`, `82 KB`, `s2.1-pro-free`, CORS credentials), `update_stage` POST→GET→reset round-trip (`200`), and `1920×1080` Playwright captures (`?obs=1`, `/?demo=1&obs=1`, `/control`).
 
 ## Live production URLs (Cloudflare Pages, HTTPS)
 - Stage (OBS source): https://dezock-vtuber-stage.pages.dev/
