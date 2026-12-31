@@ -20,6 +20,7 @@ Matching `1m1stories-web` collaboration workflow:
 - [x] **Milestone 17**: Clean **Producer Control Deck** (`/control`: Speak as Kitsune with 1-click Launch Script & 26 reusable lines `ff29098`, DJ moves & venue shatter, 5-min battle controls, setlist) and 1m1stories **Studio Live DJ Console** + canonical flagship `/c/dezock` page (all 11 bespoke Batch 1 `channel_assets/`, Twitch `@dezo_ck_` embed, 5× voting panel, clock-unlocking flowchart).
 - [x] **Milestone 18**: **`hiphop_bounce_scene_1`** (`4/6` bespoke keyed `768×768` RGBA frames: `f01, f02, f03, f05` + `2` base blend poses; `f04, f06` optional top-off via `kitsune_remaining_11_frames_kit.zip`).
 - [x] **Milestone 19**: **`hiphop_scratch_scene_2`** (`2/6` bespoke keyed `768×768` RGBA frames: `f01, f02` + `4` base blend poses; `f03–f06` optional top-off via `kitsune_remaining_11_frames_kit.zip`).
+- [x] **Milestone 20**: **`house_groove_scene_1`** (`3/6` bespoke keyed `768×768` RGBA frames: `f01, f03, f06` + `3` base blend poses; `f02, f04, f05` optional top-off via `kitsune_remaining_11_frames_kit.zip`).
 - [ ] **Milestone 12**: Live OBS Browser Source dry run & end-to-end voting simulation on the production URL (run before 10:00 PM EST).
 
 ## Live production URLs (Cloudflare Pages, HTTPS)

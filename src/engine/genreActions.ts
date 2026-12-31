@@ -241,13 +241,12 @@ export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
       },
     ],
     steps: [
-      { frameKey: 'mix_knobs_1', beats: 2 },
+      { frameKey: 'house_groove_1_f01', beats: 2 },
       { frameKey: 'mix_knobs_2', beats: 2 },
-      { frameKey: 'react_point_qr', beats: 2, rgbHit: true },
+      { frameKey: 'house_groove_1_f03', beats: 2, rgbHit: true },
       { frameKey: 'drop_build', beats: 2 },
       { frameKey: 'hype_1', beats: 2 },
-      { frameKey: 'hype_2', beats: 2 },
-      { frameKey: 'idle_groove_1', beats: 2 },
+      { frameKey: 'house_groove_1_f06', beats: 2 },
     ],
   },
   {
