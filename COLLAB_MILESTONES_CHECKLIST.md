@@ -21,6 +21,7 @@ Matching `1m1stories-web` collaboration workflow:
 - [x] **Milestone 18**: **`hiphop_bounce_scene_1`** (`4/6` bespoke keyed `768×768` RGBA frames: `f01, f02, f03, f05` + `2` base blend poses; `f04, f06` optional top-off via `kitsune_remaining_11_frames_kit.zip`).
 - [x] **Milestone 19**: **`hiphop_scratch_scene_2`** (`2/6` bespoke keyed `768×768` RGBA frames: `f01, f02` + `4` base blend poses; `f03–f06` optional top-off via `kitsune_remaining_11_frames_kit.zip`).
 - [x] **Milestone 20**: **`house_groove_scene_1`** (`3/6` bespoke keyed `768×768` RGBA frames: `f01, f03, f06` + `3` base blend poses; `f02, f04, f05` optional top-off via `kitsune_remaining_11_frames_kit.zip`).
+- [x] **Milestone 21**: **`edm_peak_drop_scene_1`** (`4/6` bespoke keyed `768×768` RGBA frames: `f01–f04` + `2` base blend poses; `f05, f06` optional top-off via `kitsune_remaining_11_frames_kit.zip`). **50 total preloaded static-mask Kitsune sprites live across all 6 open-format genres!**
 - [ ] **Milestone 12**: Live OBS Browser Source dry run & end-to-end voting simulation on the production URL (run before 10:00 PM EST).
 
 ## Live production URLs (Cloudflare Pages, HTTPS)

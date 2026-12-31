@@ -279,12 +279,12 @@ export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
       },
     ],
     steps: [
-      { frameKey: 'drop_build', beats: 2 },
-      { frameKey: 'shatter_boom', beats: 2, rgbHit: true },
-      { frameKey: 'hype_1', beats: 2, rgbHit: true },
+      { frameKey: 'edm_peak_1_f01', beats: 2, rgbHit: true },
+      { frameKey: 'edm_peak_1_f02', beats: 2 },
+      { frameKey: 'edm_peak_1_f03', beats: 2, rgbHit: true },
+      { frameKey: 'edm_peak_1_f04', beats: 2 },
       { frameKey: 'nye_celebrate', beats: 4, rgbHit: true },
       { frameKey: 'hype_2', beats: 2 },
-      { frameKey: 'idle_groove_2', beats: 2 },
     ],
   },
 ];
