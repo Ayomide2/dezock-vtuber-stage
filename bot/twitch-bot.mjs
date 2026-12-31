@@ -1,4 +1,3 @@
-import WebSocket from 'node:ws';
 import http from 'node:http';
 import https from 'node:https';
 
@@ -14,21 +13,22 @@ console.log(`[TwitchBot] Starting bot for channel #${TWITCH_CHANNEL} as ${TWITCH
 let ws = null;
 let currentActiveEpisode = null;
 let lastPostedEpisodeId = null;
+let lastCurrentTrack = null;
 let lastCommandTimes = new Map();
 
 function connectTwitch() {
   ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
 
-  ws.on('open', () => {
+  ws.addEventListener('open', () => {
     console.log('[TwitchBot] Connected to Twitch IRC WebSocket');
+    ws.send(`CAP REQ :twitch.tv/tags twitch.tv/commands`);
     ws.send(`PASS ${TWITCH_OAUTH_TOKEN}`);
     ws.send(`NICK ${TWITCH_BOT_USERNAME}`);
     ws.send(`JOIN #${TWITCH_CHANNEL}`);
-    ws.send(`CAP REQ :twitch.tv/tags twitch.tv/commands`);
   });
 
-  ws.on('message', (data) => {
-    const text = data.toString();
+  ws.addEventListener('message', (event) => {
+    const text = String(event.data);
     if (text.startsWith('PING')) {
       ws.send('PONG :tmi.twitch.tv');
       return;
@@ -36,13 +36,13 @@ function connectTwitch() {
     parseIrcMessage(text);
   });
 
-  ws.on('close', (code, reason) => {
-    console.warn(`[TwitchBot] WebSocket closed (code ${code}, reason: ${reason}). Reconnecting in 5s...`);
+  ws.addEventListener('close', (event) => {
+    console.warn(`[TwitchBot] WebSocket closed (code ${event.code}, reason: ${event.reason}). Reconnecting in 5s...`);
     setTimeout(connectTwitch, 5000);
   });
 
-  ws.on('error', (err) => {
-    console.error('[TwitchBot] WebSocket error:', err.message);
+  ws.addEventListener('error', (event) => {
+    console.error('[TwitchBot] WebSocket error:', event.message || String(event));
   });
 }
 
@@ -55,34 +55,23 @@ function sendChatMessage(message) {
 
 function parseIrcMessage(raw) {
   const lines = raw.split('\r\n');
-  for (const line of lines) {
-    if (!line) continue;
-    if (line.includes('PRIVMSG')) {
-      const parts = line.split(' ');
-      const privmsgIdx = parts.indexOf('PRIVMSG');
-      if (privmsgIdx !== -1 && parts[privmsgIdx + 1] === `#${TWITCH_CHANNEL}`) {
-        const prefix = parts[0];
-        let username = 'unknown';
-        let userId = 'anonymous';
-
-        const userMatch = prefix.match(/:([^!]+)!/);
-        if (userMatch) {
-          username = userMatch[1];
-        }
-
-        const tagMatch = prefix.match(/user-id=([^; ]+)/);
-        if (tagMatch) {
-          userId = tagMatch[1];
-        } else {
-          userId = username;
-        }
-
-        const msgContentIdx = privmsgIdx + 2;
-        const messageText = parts.slice(msgContentIdx).join(' ').replace(/^:/, '');
-
-        handleChatMessage(username, userId, messageText);
-      }
+  for (const full of lines) {
+    if (!full) continue;
+    let line = full;
+    let tags = '';
+    if (line.startsWith('@')) {
+      const firstSpace = line.indexOf(' ');
+      if (firstSpace === -1) continue;
+      tags = line.slice(1, firstSpace);
+      line = line.slice(firstSpace + 1);
     }
+    const m = line.match(/^:([^!\s]+)![^\s]*\s+PRIVMSG\s+#(\S+)\s+:(.*)$/);
+    if (!m) continue;
+    const [, username, channel, messageText] = m;
+    if (channel.toLowerCase() !== String(TWITCH_CHANNEL).toLowerCase()) continue;
+    const tagMatch = tags.match(/(?:^|;)user-id=([^;]+)/);
+    const userId = tagMatch ? tagMatch[1] : username;
+    handleChatMessage(username, userId, messageText);
   }
 }
 
@@ -129,16 +118,18 @@ async function handleChatMessage(username, userId, messageText) {
 }
 
 async function submitVote(twitchUserId, twitchUsername, choiceId) {
-  if (!currentActiveEpisode || !currentActiveEpisode.episodeId) {
+  if (!currentActiveEpisode || !currentActiveEpisode.id || !Array.isArray(currentActiveEpisode.choices) || currentActiveEpisode.choices.length < 2) {
     sendChatMessage(`@${twitchUsername} No active song battle right now! Wait for the next round.`);
     return;
   }
 
   try {
+    const idx = choiceId === '1' || choiceId === 'A' ? 0 : 1;
+    const choice = currentActiveEpisode.choices[idx];
     const payload = {
       action: 'twitch_vote',
-      episodeId: currentActiveEpisode.episodeId,
-      choiceId,
+      episodeId: currentActiveEpisode.id,
+      choiceId: choice.id,
       twitchUserId,
       twitchUsername
     };
@@ -146,7 +137,7 @@ async function submitVote(twitchUserId, twitchUsername, choiceId) {
     const url = `${M1_API_BASE}/api/live-stage/dezock`;
     const res = await postJson(url, payload, M1_MCP_TOKEN);
     if (res.ok) {
-      sendChatMessage(`✅ @${twitchUsername} voted for Option ${choiceId} successfully! (1 pt weight)`);
+      sendChatMessage(`✅ @${twitchUsername} voted for ${choice.label || 'Option ' + choiceId} successfully! (1 pt weight)`);
     } else {
       sendChatMessage(`@${twitchUsername} Vote recorded or already cast for this battle!`);
     }
@@ -160,14 +151,20 @@ async function pollLiveStage() {
   try {
     const url = `${M1_API_BASE}/api/live-stage/dezock`;
     const data = await fetchJson(url, M1_MCP_TOKEN);
-    if (data && data.activeEpisode) {
-      currentActiveEpisode = data.activeEpisode;
-      if (currentActiveEpisode.episodeId && currentActiveEpisode.episodeId !== lastPostedEpisodeId) {
-        lastPostedEpisodeId = currentActiveEpisode.episodeId;
-        const songA = currentActiveEpisode.choiceA || 'Track A';
-        const songB = currentActiveEpisode.choiceB || 'Track B';
+    if (data && data.stage && data.stage.currentTrack) {
+      lastCurrentTrack = data.stage.currentTrack;
+    }
+    const poll = data && data.activePoll;
+    if (poll && poll.id && Array.isArray(poll.choices) && poll.choices.length >= 2) {
+      currentActiveEpisode = { ...poll, currentTrack: lastCurrentTrack };
+      if (poll.id !== lastPostedEpisodeId) {
+        lastPostedEpisodeId = poll.id;
+        const songA = poll.choices[0].label || 'Track A';
+        const songB = poll.choices[1].label || 'Track B';
         sendChatMessage(`🔥 New 5-Min Song Battle LIVE! [1] ${songA} VS [2] ${songB}. Type !vote 1 or !vote 2 (1 pt) OR vote with 5x POWER + get an on-stream shoutout at https://1m1stories.com/c/dezock`);
       }
+    } else {
+      currentActiveEpisode = lastCurrentTrack ? { currentTrack: lastCurrentTrack } : null;
     }
   } catch (err) {
     // Silent fail for polling when offline

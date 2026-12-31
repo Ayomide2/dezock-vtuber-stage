@@ -77,7 +77,7 @@ export async function fetchLive(): Promise<Record<string, unknown> | null> {
 export async function postLive(body: Record<string, unknown>): Promise<boolean> {
   if (!REMOTE_URL) return false;
   try {
-    const res = await fetch(REMOTE_URL, { method: 'POST', headers: headers(), body: JSON.stringify(body) });
+    const res = await fetch(REMOTE_URL, { method: 'POST', headers: headers(), credentials: 'include', body: JSON.stringify(body) });
     return res.ok;
   } catch {
     return false;
@@ -139,7 +139,30 @@ export async function requestFishAudioTts(req: FishTtsRequest): Promise<string> 
 }
 
 /** Mirror a control-deck command to the 1M1 API so a remote OBS stage can pick it up. */
-export const postCommand = (command: Command, id: string) => postLive({ action: 'stage_command', id, command, ts: Date.now() });
+export function postCommand(command: Command, _id?: string): Promise<boolean> {
+  const nowIso = new Date().toISOString();
+  switch (command.type) {
+    case 'say':
+      return postLive({ action: 'update_stage', hostMessage: command.text, hostMood: mapTtsMood(command.mood) });
+    case 'playClip': {
+      const key = Object.keys(BOOTH_ACTION_MAP).find((k) => BOOTH_ACTION_MAP[k] === command.clip);
+      if (!key) return Promise.resolve(true);
+      return postLive({ action: 'update_stage', currentTrack: { lastBoothAction: key, lastBoothActionAt: nowIso } });
+    }
+    case 'nextSong':
+      return postLive({ action: 'update_stage', currentTrack: { command: 'next_track', commandAt: nowIso } });
+    case 'shatterVenue':
+      return postLive({ action: 'update_stage', currentTrack: { venue: command.venue ?? 'split_flap_terminal', venueChangedAt: nowIso } });
+    case 'setHost':
+      return postLive({ action: 'update_stage', activeHost: command.host });
+    case 'setCamera':
+      return postLive({ action: 'update_stage', cameraPreset: command.camera });
+    case 'loop':
+      return postLive({ action: 'update_stage', isLoopActive: command.running });
+    default:
+      return Promise.resolve(true);
+  }
+}
 
 const num = (v: unknown, d = 0) => (typeof v === 'number' && isFinite(v) ? v : typeof v === 'string' && v.trim() && isFinite(Number(v)) ? Number(v) : d);
 const str = (v: unknown, d = '') => (typeof v === 'string' ? v : d);
@@ -201,6 +224,9 @@ export function normalizeBattle(json: Record<string, unknown> | null, now = Date
   if (!b) return null;
   const raw = (Array.isArray(b.options) ? b.options : Array.isArray(b.choices) ? b.choices : []) as unknown[];
   if (raw.length < 2) return null;
+  const stageObj = rec(json.stage);
+  const webWeight = Math.max(1, num(b.webVoteWeight, num(stageObj?.webVoteWeight, 5)));
+  const weightKnown = b.webVoteWeight !== undefined || stageObj?.webVoteWeight !== undefined || json.activePoll !== undefined;
   const options = raw.slice(0, 2).map((o, i): BattleOption => {
     const r = rec(o) ?? {};
     const votes = rec(r.votes);
@@ -220,7 +246,10 @@ export function normalizeBattle(json: Record<string, unknown> | null, now = Date
     return {
       id: i === 0 ? 'A' : 'B',
       track,
-      web: num(r.webVotes, num(r.web, num(votes?.web))),
+      web:
+        r.webPoints !== undefined || (r.webVotes !== undefined && weightKnown)
+          ? num(r.webPoints, num(r.webVotes)) / webWeight
+          : num(r.webVotes, num(r.web, num(votes?.web))),
       twitch: num(r.twitchVotes, num(r.twitch, num(votes?.twitch))),
     };
   }) as [BattleOption, BattleOption];
@@ -299,7 +328,10 @@ export function extractCommands(json: Record<string, unknown> | null): Array<{ i
       }
       const venueKey = str(trk.venue).trim();
       const mappedVenue = VENUE_MAP[venueKey];
-      if (mappedVenue && venueKey !== 'nye_terminal' && venueKey !== 'split_flap_terminal') {
+      const venueChangedAt = str(trk.venueChangedAt).trim();
+      if (mappedVenue && venueChangedAt) {
+        out.push({ id: `venue-${venueChangedAt}`, command: { type: 'shatterVenue', venue: mappedVenue } });
+      } else if (mappedVenue && venueKey !== 'nye_terminal' && venueKey !== 'split_flap_terminal') {
         out.push({ id: `venue-${venueKey}`, command: { type: 'shatterVenue', venue: mappedVenue } });
       }
     }

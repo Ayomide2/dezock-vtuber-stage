@@ -22,6 +22,9 @@ Matching `1m1stories-web` collaboration workflow:
 - [x] **Milestone 19**: **`hiphop_scratch_scene_2`** (`2/6` bespoke keyed `768×768` RGBA frames: `f01, f02` + `4` base blend poses; `f03–f06` optional top-off via `kitsune_remaining_11_frames_kit.zip`).
 - [x] **Milestone 20**: **`house_groove_scene_1`** (`3/6` bespoke keyed `768×768` RGBA frames: `f01, f03, f06` + `3` base blend poses; `f02, f04, f05` optional top-off via `kitsune_remaining_11_frames_kit.zip`).
 - [x] **Milestone 21**: **`edm_peak_drop_scene_1`** (`4/6` bespoke keyed `768×768` RGBA frames: `f01–f04` + `2` base blend poses; `f05, f06` optional top-off via `kitsune_remaining_11_frames_kit.zip`). **50 total preloaded static-mask Kitsune sprites live across all 6 open-format genres!**
+- [x] **Milestone 22**: Live Stage Command Mapping + Credentialed CORS + Venue Return Shatter (`postCommand` now sends schema-valid `update_stage` payloads; `postLive` uses `credentials: 'include'`; `venueChangedAt` lets the stage shatter back to `split_flap_terminal` and repeat venue switches; local-only commands are never POSTed).
+- [x] **Milestone 23**: Twitch Chat Bot Node 22 + IRCv3 + `activePoll` Choice-ID Sync (global `WebSocket`, `@tags` parsing for `user-id`, `!vote 1|2|A|B` mapped to real `activePoll.choices[i].id` + `episodeId: activePoll.id`, `!nowplaying` from `stage.currentTrack`).
+- [x] **Milestone 24**: Exact 5x Web Vote Weight Normalization + Cross-Repo Graphify Contract Matrix (`webPoints / webVoteWeight` = web vote count, so `optionScore` = web×5 + twitch×1: 1 web + 1 twitch = 6, never 26).
 - [x] **Milestone 12**: Live OBS Browser Source dry run & end-to-end voting simulation passed on production (Dec 31, 2026 UTC): fixed `liveApi.ts` default `REMOTE_URL` + `activePoll`/`stage` sync + added `.env.production`; verified `HTTP 200` on all 5 routes, live DB Ep. 1 sync (`In Da Club` vs `Not Like Us`), Fish Audio Jen TTS proxy (`200`, `audio/mpeg`, `82 KB`, `s2.1-pro-free`, CORS credentials), `update_stage` POST→GET→reset round-trip (`200`), and `1920×1080` Playwright captures (`?obs=1`, `/?demo=1&obs=1`, `/control`).
 
 ## Live production URLs (Cloudflare Pages, HTTPS)
@@ -32,7 +35,22 @@ Matching `1m1stories-web` collaboration workflow:
 - Demo votes: https://dezock-vtuber-stage.pages.dev/?demo=1
 
 ## Twitch DJ Program clearance flags
-26 of 30 slots are `twitch_dj_catalog` (major/indie labels in the Twitch DJ Program — live-only, mute the VOD track). **4 tracks are `verify_twitch_catalog`** and must be checked in Twitch's catalog before going live (or swapped): `#10 Tanzania`, `#11 Abalele`, `#16 Move`, `#23 Mnike`. See `docs/artist_verification_checklist_updated.csv`.
+The playlist is now the open-format `public/tracks/playlist_flowchart.json` v2.1 (Afro-House / open-format, 30 slots). The old "26 of 30 / 4 `verify_twitch_catalog`" counts are stale: before the stream, re-check every slot flagged `verify_twitch_catalog` against `docs/artist_verification_checklist_updated.csv` and swap any that are not in Twitch's DJ Program catalog (live-only, mute the VOD track).
+
+## Cross-Repo Contract & Vote-Weight Rule
+- 1m1stories-web is the source of truth for `GET/POST /api/live-stage/dezock` (`activePoll { id, choices[{ id, label, webVotes, webPoints, webVoteCount, twitchVotes }] }`, `stage { currentTrack, hostMessage, activeHost, ... }`, `webVoteWeight: 5`).
+- `webPoints` already = web votes × 5 (incl. simulated). Stage divides by `webVoteWeight` to get a vote count, then `optionScore` re-applies ×5 for web and ×1 for Twitch. Never multiply `webPoints` again.
+- Stage → API commands must be `{ action: 'update_stage', ... }` with schema fields only (`hostMessage/hostMood`, `currentTrack.{lastBoothAction,command,venue,*At}`, `activeHost`, `cameraPreset`, `isLoopActive`). Twitch votes use the real Prisma choice id + `episodeId = activePoll.id`.
+- Keep the 1m1stories `playlist_flowchart.json` mirror in sync with this repo.
+
+## 10:00 PM EST Go-Live Pre-Flight Runbook
+1. `npm ci && npm run typecheck && npm run build`; `node --check bot/twitch-bot.mjs`.
+2. Verify `docs/artist_verification_checklist_updated.csv` flagged tracks against Twitch DJ catalog.
+3. Open `/control#token=...` once; confirm `Fish Audio · Jen`; send a Speak line and confirm it appears on `?obs=1` (via `update_stage`).
+4. Test venue shatter to `concert_stage` and back to `split_flap_terminal`.
+5. Start the bot (Node 22: `TWITCH_OAUTH_TOKEN=... node bot/twitch-bot.mjs`); confirm battle announce, `!vote 1`, `!nowplaying`.
+6. Cast 1 web + 1 Twitch vote: HUD must show 6 pts (W1 T1), not 26.
+7. OBS Browser Source `?obs=1` 1920x1080@60, SFX stay off, `/?demo=1` sanity check.
 
 ## Collaborator takeover checklist
 1. `npm ci && npm run typecheck && npm run build`; local dev `npm run dev`.
@@ -41,4 +59,4 @@ Matching `1m1stories-web` collaboration workflow:
 4. Redeploy: `npm run build && npx wrangler pages deploy dist --project-name dezock-vtuber-stage --branch main` (needs `CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_API_TOKEN`; never commit them).
 5. Redeploy build flag: `VITE_M1_API_BASE=https://1m1stories.com npm run build` (never bake a token in).
 6. Twitch audio rule: do not re-add SFX to the master bus — only deck music + Jen voice. Time-unlocking data lives in `public/tracks/playlist_flowchart.json` (keep the 1m1stories mirror in sync); MINA genre action frames go in `/assets/packs/kitsune_mina_genre/`.
-7. Before 10:00 PM EST: verify the remaining `verify_twitch_catalog` tracks, test `/?demo=1`, confirm `/control` shows `Fish Audio · Jen`.
+7. Before 10:00 PM EST: run the Go-Live Pre-Flight Runbook above (check `docs/artist_verification_checklist_updated.csv`), test `/?demo=1`, confirm `/control` shows `Fish Audio · Jen`.
