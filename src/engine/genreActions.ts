@@ -93,13 +93,12 @@ export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
       },
     ],
     steps: [
-      { frameKey: 'scratch_left_1', beats: 2 },
-      { frameKey: 'scratch_left_2', beats: 2 },
+      { frameKey: 'hiphop_bounce_1_f01', beats: 2 },
+      { frameKey: 'hiphop_bounce_1_f02', beats: 2 },
+      { frameKey: 'hiphop_bounce_1_f03', beats: 2 },
       { frameKey: 'mix_knobs_2', beats: 2 },
-      { frameKey: 'shatter_coil', beats: 2 },
-      { frameKey: 'drop_build', beats: 2 },
+      { frameKey: 'hiphop_bounce_1_f05', beats: 2 },
       { frameKey: 'idle_groove_2', beats: 2 },
-      { frameKey: 'react_smirk', beats: 2 },
     ],
   },
   {
