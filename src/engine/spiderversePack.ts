@@ -49,7 +49,9 @@ export type SpiderverseStateKey =
   | 'hiphop_bounce_1_f01'
   | 'hiphop_bounce_1_f02'
   | 'hiphop_bounce_1_f03'
-  | 'hiphop_bounce_1_f05';
+  | 'hiphop_bounce_1_f05'
+  | 'hiphop_scratch_2_f01'
+  | 'hiphop_scratch_2_f02';
 
 export type DjClipId =
   | 'IDLE_GROOVE'
@@ -141,9 +143,11 @@ const STATE_FILES: Record<SpiderverseStateKey, string> = {
   hiphop_bounce_1_f02: `${MINA_GENRE_BASE}/hiphop_bounce_scene_1/frame_02.png`,
   hiphop_bounce_1_f03: `${MINA_GENRE_BASE}/hiphop_bounce_scene_1/frame_03.png`,
   hiphop_bounce_1_f05: `${MINA_GENRE_BASE}/hiphop_bounce_scene_1/frame_05.png`,
+  hiphop_scratch_2_f01: `${MINA_GENRE_BASE}/hiphop_scratch_scene_2/frame_01.png`,
+  hiphop_scratch_2_f02: `${MINA_GENRE_BASE}/hiphop_scratch_scene_2/frame_02.png`,
 };
 
-/** Complete flat map of all 41 preloaded Kitsune DJ Spider-Verse frame URLs keyed by state id. */
+/** Complete flat map of all 43 preloaded Kitsune DJ Spider-Verse frame URLs keyed by state id. */
 export const SPIDERVERSE_FRAME_URLS: Record<string, string> = { ...STATE_FILES };
 
 export const SPIDERVERSE_FRAME_KEYS = Object.keys(SPIDERVERSE_FRAME_URLS);
