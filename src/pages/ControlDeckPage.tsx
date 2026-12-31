@@ -48,7 +48,7 @@ function formatClockLeft(endsAt?: number, pausedAt?: number | null): string {
 }
 
 /**
- * Broadcast Producer Deck (`/control`) for `dezo_ck_` · NYE 2027 Live Stage.
+ * Broadcast Producer Deck (`/control`) for `re_kitsune` · NYE 2027 Live Stage.
  * Voice + Music only on Twitch (no SFX pads). Static porcelain Kitsune mask (no expression controls).
  * Technical settings, API token, raw log, camera debug & dry-run tools live inside Advanced / Settings.
  */
@@ -191,7 +191,7 @@ export function ControlDeckPage() {
             <span className="deck-badge-subtle">Voice + Music Only</span>
             <span className="deck-badge-subtle">Static Mask</span>
           </div>
-          <h1>dezo_ck_ · NYE 2027 Live Deck</h1>
+          <h1>re_kitsune · NYE 2027 Live Deck</h1>
           <div className="deck-now-bar">
             {now ? (
               <>
@@ -220,8 +220,8 @@ export function ControlDeckPage() {
           <a className="deck-link-btn" href="https://1m1stories.com/studio?tab=live" target="_blank" rel="noreferrer">
             1m1 Studio ↗
           </a>
-          <a className="deck-link-btn" href="https://www.twitch.tv/dezo_ck_" target="_blank" rel="noreferrer">
-            Twitch @dezo_ck_ ↗
+          <a className="deck-link-btn" href="https://www.twitch.tv/re_kitsune" target="_blank" rel="noreferrer">
+            Twitch @re_kitsune ↗
           </a>
         </nav>
       </header>

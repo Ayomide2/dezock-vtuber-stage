@@ -229,7 +229,19 @@ export function PlaylistFlowchartPage() {
   const [error, setError] = useState<string | null>(null);
   const [activePhase, setActivePhase] = useState<string>('all');
   const [clearanceFilter, setClearanceFilter] = useState<'all' | 'twitch' | 'verify'>('all');
-  const [hostPreview, setHostPreview] = useState(false);
+  const isAuthenticatedHost = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('host') === '1') return true;
+    const hash = window.location.hash || '';
+    if (hash.includes('token=')) return true;
+    try {
+      return Boolean(window.localStorage.getItem('dezock_stage_token') || window.localStorage.getItem('m1_mcp_token'));
+    } catch {
+      return false;
+    }
+  }, []);
+  const [hostPreview, setHostPreview] = useState<boolean>(isAuthenticatedHost);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   // Refresh unlock state every 15 seconds so slots open live as time hits each mark
@@ -318,11 +330,11 @@ export function PlaylistFlowchartPage() {
 
     const allTracks = phases.flatMap((p) => p.tracks);
     return {
-      title: flowchart?.title || 'dezo_ck_ · NYE 2027 Time-Unlocking Flowchart',
+      title: flowchart?.title || 're_kitsune · NYE 2027 Live Set Selections',
       subtitle:
         flowchart?.subtitle ||
-        'MINA Playgrnd Series Audio Spine → 2-Option 5× Vote Branches → 10:00 PM EST Live Launch to NYE 2027 Midnight',
-      twitchUrl: flowchart?.twitchUrl || 'https://www.twitch.tv/dezo_ck_',
+        'Past Selections & Current Live 5× Vote on @re_kitsune · 10:00 PM EST Launch to NYE 2027 Midnight',
+      twitchUrl: flowchart?.twitchUrl || 'https://www.twitch.tv/re_kitsune',
       votingUrl: flowchart?.votingUrl || 'https://1m1stories.com/c/dezock',
       launchStartEst: flowchart?.launchStartEst || 'Dec 30, 2026 · 10:00 PM EST',
       phases,
@@ -364,11 +376,17 @@ export function PlaylistFlowchartPage() {
       .map((p) => ({
         ...p,
         tracks: p.tracks.filter((t) => {
+          if (!hostPreview) {
+            const unlockMs = t.unlockAtIso ? Date.parse(t.unlockAtIso) : 0;
+            const isUnlocked = !unlockMs || nowMs >= unlockMs;
+            if (!isUnlocked) return false;
+          }
           if (clearanceFilter === 'all') return true;
           return clearanceMeta(t.clearance).kind === clearanceFilter;
         }),
-      }));
-  }, [data.phases, activePhase, clearanceFilter]);
+      }))
+      .filter((p) => hostPreview || p.tracks.length > 0);
+  }, [data.phases, activePhase, clearanceFilter, hostPreview, nowMs]);
 
   return (
     <div className="pf-page">
@@ -379,10 +397,10 @@ export function PlaylistFlowchartPage() {
             <span className="pf-arrow">→</span>
             <span className="pf-flap-tag is-gold">NYE 2027 MIDNIGHT</span>
             <span className="pf-sep">•</span>
-            <span>DEZO_CK_ · VOICE + MUSIC ONLY</span>
+            <span>RE_KITSUNE · MUSIC + VOICE + SELECTED SFX</span>
           </div>
           <h1>{data.title}</h1>
-          <p>{data.subtitle}</p>
+          <p>{hostPreview ? data.subtitle : 'Audience view: Past Selections & Current Vote only. Upcoming setlist stays private to host.'}</p>
         </div>
         <nav className="pf-nav" aria-label="Stage navigation">
           <a className="pf-btn pf-btn-primary" href="/">
@@ -395,7 +413,7 @@ export function PlaylistFlowchartPage() {
             5× Vote Page ↗
           </a>
           <a className="pf-btn" href={data.twitchUrl} target="_blank" rel="noreferrer">
-            Twitch @dezo_ck_ ↗
+            Twitch @re_kitsune ↗
           </a>
         </nav>
       </header>
@@ -497,13 +515,15 @@ export function PlaylistFlowchartPage() {
               )}
             </div>
 
-            <button
-              type="button"
-              className={`pf-preview-toggle ${hostPreview ? 'is-active' : ''}`}
-              onClick={() => setHostPreview((v) => !v)}
-            >
-              {hostPreview ? 'Host Preview ON (Showing Locked)' : 'Host Preview: Reveal Locked Slots'}
-            </button>
+            {isAuthenticatedHost && (
+              <button
+                type="button"
+                className={`pf-preview-toggle ${hostPreview ? 'is-active' : ''}`}
+                onClick={() => setHostPreview((v) => !v)}
+              >
+                {hostPreview ? 'Host Preview ON (Showing Locked)' : 'Host Preview: Reveal Locked Slots'}
+              </button>
+            )}
           </div>
 
           {/* Time-Unlocking Spine + 2-Option Branching Flowchart */}
@@ -643,11 +663,12 @@ export function PlaylistFlowchartPage() {
 
           <footer className="pf-footer">
             <div>
-              <strong>Audio Rule:</strong> Only <strong>Music</strong> + <strong>Character Voice (Jen · Fish Audio)</strong> are sent to{' '}
+              <strong>Audio Rule:</strong> <strong>Music</strong> + <strong>Character Voice (Jen · Fish Audio)</strong> +{' '}
+              <strong>explicitly triggered SFX</strong> on{' '}
               <a href={data.twitchUrl} target="_blank" rel="noreferrer" style={{ color: '#f7c971' }}>
-                twitch.tv/dezo_ck_
+                twitch.tv/re_kitsune
               </a>
-              . Slots unlock automatically every 15s against real clock time.
+              . {hostPreview ? 'Host mode active: full upcoming setlist visible.' : 'Public view shows Past Selections & Current Vote only.'}
             </div>
             <div className="pf-footer-links">
               <a href="/">← Live Stage</a>

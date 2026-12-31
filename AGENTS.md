@@ -22,7 +22,7 @@ Before planning or executing tasks, inspect the canonical knowledge files:
   - Static-mask **Team Blue Kitsune DJ** sprite engine (50 keyed `768×768` RGBA sprites across `team_blue_kitsune_dj_spiderverse/` and `kitsune_mina_genre/`).
   - `TurntableStage3D.ts` (dual turntables, mixer, laptop, vinyl swap blueprint animation, camera presets).
   - `AudioVoiceEngine.ts` (voice + music only on master bus; SFX disabled on Twitch).
-  - Zero-dependency Node 22 Twitch chat bot (`bot/twitch-bot.mjs`, handle `dezo_ck_`).
+  - Zero-dependency Node 22 Twitch chat bot (`bot/twitch-bot.mjs`, handle `re_kitsune`).
   - NYE 2027 time-unlocking flowchart (`public/tracks/playlist_flowchart.json`, `public/tracks/playlist.json`).
 
 - **What This Repository MUST NOT Touch:**
@@ -50,8 +50,9 @@ Before planning or executing tasks, inspect the canonical knowledge files:
 3. **Single Active Sprite Frame:** `DjVtuberLayer` keeps strictly one `.is-active` image visible at a time (zero ghosting).
 4. **Explicit Z-Index Layering:** `.concert-backdrop-wrap` (`0`) < `.vt-layer` (`1`) < `.stage-canvas` (`2`, 3D turntable) < `.concert-foreground` (`3`) < `.spiderverse-halftone` (`4`) < `.hud` (`10`) < `.audio-gate` (`20`) < `.shatter-root` (`40`).
 5. **Voice + Music Only:** Master audio bus carries only deck music + Jen TTS voice. Do not re-add SFX to the master output.
-6. **Twitch Handle:** Always `dezo_ck_` (`https://www.twitch.tv/dezo_ck_`).
+6. **Twitch Handle:** Always `re_kitsune` (`https://www.twitch.tv/re_kitsune`).
 7. **Secret Hygiene:** Never commit `.env*` secrets or bake API tokens into `dist/`.
+8. **Action ↔ Turntable Control Event Tagging & Sequential MINA Frame Order:** Every `GenreActionSequence`, `GenreActionStep`, `DJ_CLIP_LIST` entry, and `ClipSample` must carry a valid `turntableEvent: TurntableControlEvent`; `DjVtuberLayer.tsx` must invoke `stage.setActionControl(...)` when the event changes; all 6 canonical MINA scenes (`hiphop_bounce_scene_1`, `hiphop_scratch_scene_2`, `rnb_groove_scene_1`, `afro_amapiano_scene_1`, `house_groove_scene_1`, `edm_peak_drop_scene_1`) and `TALK_CYCLE` must run strictly chronologically (no random backward ping-pong).
 
 ---
 

@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { animate, stagger } from 'animejs';
 import type { CameraPreset, Track, TrackSource } from './types';
 import type { AudioLevels } from './AudioVoiceEngine';
+import type { TurntableControlEvent } from './spiderversePack';
+import { ConcertStageSet3D, STAGE_DECK_Y } from './ConcertStageSet3D';
 
 /**
  * TurntableStage3D
@@ -60,7 +62,7 @@ interface CamState {
 
 // 50mm portrait/cinema virtual camera presets (low chest/eye-level, minimal facial distortion)
 const CAMERA_PRESETS: Record<CameraPreset, CamState> = {
-  booth_wide: { px: 0, py: 1.28, pz: 7.4, tx: 0, ty: 1.12, tz: -0.4, fov: 26 },
+  booth_wide: { px: 0, py: 1.54, pz: 10.0, tx: 0, ty: 0.96, tz: -0.45, fov: 30 },
   turntable_macro: { px: -0.95, py: 1.55, pz: 2.65, tx: -1.05, ty: 0.24, tz: 0.25, fov: 28 },
   host_closeup: { px: 0, py: 1.38, pz: 4.9, tx: 0, ty: 1.05, tz: -0.65, fov: 27 },
 };
@@ -203,48 +205,51 @@ function drawLabel(ctx: CanvasRenderingContext2D, size: number, track: Track | n
     (ctx as unknown as { letterSpacing: string }).letterSpacing = v;
   };
 
-  // source tag (upright, top)
+  // source tag (upright, high near upper outer rim clear of spindle projection)
   ctx.fillStyle = fg;
-  ctx.font = font(size * 0.054, 800);
-  setLS(`${size * 0.006}px`);
+  ctx.font = font(size * 0.044, 800);
+  setLS(`${size * 0.005}px`);
   const tag = source === '1m1_5x_winner' ? '1M1 5X WINNER' : source === 'static' ? '1M1 × TEAM BLUE' : 'PLAYLIST AUTO';
-  ctx.fillText(tag, c, size * 0.2);
+  ctx.fillText(tag, c, size * 0.14);
   setLS('0px');
   // accent bar
   ctx.fillStyle = accent;
-  ctx.fillRect(c - size * 0.07, size * 0.245, size * 0.14, size * 0.008);
+  ctx.fillRect(c - size * 0.07, size * 0.18, size * 0.14, size * 0.008);
 
   if (track) {
+    // Keep track title, artist & BPM strictly in the unobstructed front half (y > 0.58)
+    // because the vertical chrome spindle leans UP (into y < 0.5) from front-angled cameras.
     ctx.fillStyle = fg;
-    let px = size * 0.115;
+    let px = size * 0.092;
     let lines: string[] = [];
-    for (; px > size * 0.05; px -= 3) {
+    for (; px > size * 0.044; px -= 3) {
       ctx.font = font(px, 800);
-      lines = wrapText(ctx, track.title.toUpperCase(), size * 0.66);
-      if (lines.length <= 3 && lines.every((l) => ctx.measureText(l).width <= size * 0.68)) break;
+      lines = wrapText(ctx, track.title.toUpperCase(), size * 0.62);
+      if (lines.length <= 2 && lines.every((l) => ctx.measureText(l).width <= size * 0.64)) break;
     }
-    const lh = px * 1.08;
-    const total = lines.length * lh;
-    let y = size * 0.46 - total / 2 + lh / 2;
-    for (const l of lines.slice(0, 3)) {
+    const lh = px * 1.06;
+    const shown = lines.slice(0, 2);
+    const total = shown.length * lh;
+    let y = size * 0.66 - total / 2 + lh / 2;
+    for (const l of shown) {
       ctx.fillText(l, c, y);
       y += lh;
     }
     ctx.fillStyle = sub;
-    ctx.font = font(size * 0.05, 600);
-    ctx.fillText(track.artist.length > 26 ? `${track.artist.slice(0, 25)}…` : track.artist, c, size * 0.665);
-    ctx.font = font(size * 0.04, 700);
+    ctx.font = font(size * 0.046, 600);
+    ctx.fillText(track.artist.length > 26 ? `${track.artist.slice(0, 25)}…` : track.artist, c, size * 0.79);
+    ctx.font = font(size * 0.036, 700);
     setLS(`${size * 0.004}px`);
     const meta = [track.bpm ? `${Math.round(track.bpm)} BPM` : '', track.genre ?? ''].filter(Boolean).join('  •  ');
-    ctx.fillText(meta.toUpperCase(), c, size * 0.745);
+    ctx.fillText(meta.toUpperCase(), c, size * 0.86);
     setLS('0px');
   } else {
     ctx.fillStyle = fg;
-    ctx.font = font(size * 0.16, 900);
-    ctx.fillText('1M1', c, size * 0.5);
+    ctx.font = font(size * 0.145, 900);
+    ctx.fillText('1M1', c, size * 0.68);
     ctx.fillStyle = sub;
-    ctx.font = font(size * 0.045, 600);
-    ctx.fillText('DEZOCK LIVE', c, size * 0.64);
+    ctx.font = font(size * 0.046, 600);
+    ctx.fillText('DEZOCK LIVE', c, size * 0.815);
   }
   // spindle hole
   ctx.fillStyle = '#08080a';
@@ -914,6 +919,7 @@ export class TurntableStage3D {
   private preset: CameraPreset = 'booth_wide';
   private readonly main: Deck;
   private readonly side: Deck;
+  private readonly concertSet: ConcertStageSet3D;
   private ro: ResizeObserver | null = null;
   private clock = new THREE.Clock();
   private swapping = false;
@@ -936,6 +942,9 @@ export class TurntableStage3D {
   private frontBars: THREE.InstancedMesh;
   private frontLevels: number[] = new Array(32).fill(0);
   private mixerVu: THREE.InstancedMesh;
+  private crossfader: THREE.Mesh | null = null;
+  private actionControl: TurntableControlEvent = 'platter_groove';
+  private crossfaderX = 0;
   private scanBar: THREE.Mesh;
   private shockRing: THREE.Mesh;
   private particles: THREE.Points;
@@ -993,6 +1002,10 @@ export class TurntableStage3D {
     const booth = this.buildBooth();
     this.scene.add(booth);
 
+    // modular 3D concert stage set (truss rig, sweeping spotlights, marquee bulbs, wings, risers, speakers, floor tiles, rear LED screen)
+    this.concertSet = new ConcertStageSet3D(host);
+    this.scene.add(this.concertSet.group);
+
     // decks + club mixer + angled laptop on riser stand (human-scaled to IMG_2278 / IMG_2280)
     this.main = new Deck(this.tex, false);
     this.main.group.scale.setScalar(DECK_SCALE);
@@ -1027,17 +1040,19 @@ export class TurntableStage3D {
     this.frontBars.frustumCulled = false;
     this.scene.add(this.frontBars);
 
-    // volumetric-ish light beams
+    // legacy volumetric-ish light beams hidden (replaced by 6 truss-mounted spotlights in ConcertStageSet3D)
     const beamMat = (c: number) =>
-      new THREE.MeshBasicMaterial({ color: c, alphaMap: this.tex.beam, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      new THREE.MeshBasicMaterial({ color: c, alphaMap: this.tex.beam, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     const coneGeo = new THREE.ConeGeometry(1.4, 7, 32, 1, true);
     coneGeo.translate(0, -3.5, 0);
     this.beamL = new THREE.Mesh(coneGeo, beamMat(BLUE));
     this.beamL.position.set(-4.0, 5.2, -2.0);
     this.beamL.rotation.set(0.1, 0, -0.5);
+    this.beamL.visible = false;
     this.beamR = new THREE.Mesh(coneGeo, beamMat(AMBER));
     this.beamR.position.set(4.0, 5.2, -2.0);
     this.beamR.rotation.set(0.1, 0, 0.5);
+    this.beamR.visible = false;
     this.scene.add(this.beamL, this.beamR);
 
     // blueprint scan bar (scaled to match DECK_SCALE)
@@ -1094,6 +1109,15 @@ export class TurntableStage3D {
 
   get cameraPreset() {
     return this.preset;
+  }
+
+  get activeActionControl(): TurntableControlEvent {
+    return this.actionControl;
+  }
+
+  /** Drive 3D mixer crossfader, platter speed/scratch nudge, EQ LEDs & deck lighting from the active DJ action event. */
+  setActionControl(event: TurntableControlEvent) {
+    this.actionControl = event;
   }
 
   setPlaying(p: boolean) {
@@ -1281,26 +1305,34 @@ export class TurntableStage3D {
     rimR.position.set(W * 0.25, -0.008, D / 2 + 0.004);
     g.add(rimR);
 
-    const front = new THREE.Mesh(roundedBoxGeometry(W - 0.16, 1.6, 0.12, 0.04, 0.016), mat.clone());
-    front.geometry.rotateX(Math.PI / 2);
-    front.geometry.translate(0, 0.8, 0);
-    front.position.set(0, -1.72, D / 2 - 0.09);
+    const frontH = Math.abs(STAGE_DECK_Y) + 0.02;
+    const front = new THREE.Mesh(new THREE.BoxGeometry(W - 0.16, frontH, 0.12), mat.clone());
+    front.position.set(0, STAGE_DECK_Y + frontH / 2 - 0.01, D / 2 - 0.06);
     g.add(front);
     addEdges(front, 0x06080d, 0.95, 28);
 
-    // Compact embedded 1M1 logo plate centered on front fascia
+    // Prominent 1M1 sponsor neon logo plate centered on front fascia (100% clear of fascia, LED strip & stage deck)
+    const backing = new THREE.Mesh(
+      new THREE.BoxGeometry(1.18, 0.62, 0.024),
+      new THREE.MeshStandardMaterial({ color: 0x090b12, metalness: 0.5, roughness: 0.4 }),
+    );
+    backing.position.set(0, -0.39, D / 2 + 0.016);
+    g.add(backing);
     const logoTex = new THREE.TextureLoader().load('/assets/logo-1m1.png', () => {
       this.logoReady = true;
     });
     logoTex.colorSpace = THREE.SRGBColorSpace;
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.38), new THREE.MeshBasicMaterial({ map: logoTex, transparent: true }));
-    plate.position.set(0, -0.34, D / 2 - 0.024);
+    const plate = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.98, 0.54),
+      new THREE.MeshBasicMaterial({ map: logoTex, transparent: true }),
+    );
+    plate.position.set(0, -0.39, D / 2 + 0.036);
     g.add(plate);
     const plateFrame = new THREE.LineSegments(
-      new THREE.EdgesGeometry(new THREE.BoxGeometry(0.62, 0.48, 0.01)),
-      new THREE.LineBasicMaterial({ color: AMBER, transparent: true, opacity: 0.45 }),
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(1.18, 0.62, 0.026)),
+      new THREE.LineBasicMaterial({ color: AMBER, transparent: true, opacity: 0.95 }),
     );
-    plateFrame.position.copy(plate.position);
+    plateFrame.position.copy(backing.position);
     g.add(plateFrame);
 
     // Slim rear lip rail separating console from DJ waist
@@ -1366,6 +1398,7 @@ export class TurntableStage3D {
     // crossfader
     const xf = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.022, 0.042), chrome);
     xf.position.set(0, MH + 0.014, 0.455);
+    this.crossfader = xf;
     g.add(xf);
 
     // Front-facing headphone / mic I/O jacks (IMG_2278 / IMG_2280 detail)
@@ -1498,6 +1531,7 @@ export class TurntableStage3D {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    this.concertSet?.resize();
   }
 
   private applyCamera(t = 0, beat = 0) {
@@ -1532,12 +1566,14 @@ export class TurntableStage3D {
       this.scanBar.position.set(this.sweep.x, this.tmpV.y + 0.02, this.main.group.position.z);
     }
 
+    this.applyActionControl(dt, t);
     this.updateEq(t, L);
     this.updateLights(t, L);
     this.updateParticles(dt);
-    this.updateMixerVu(L);
+    this.updateMixerVu(t, L);
 
     this.applyCamera(t, L.beat * 0.6);
+    this.concertSet.update(t, L, this.burst.energy, this.camera);
 
     // VTuber plane projection
     const p = this.tmpV;
@@ -1594,8 +1630,8 @@ export class TurntableStage3D {
       this.frontLevels[i] += (target - this.frontLevels[i]) * 0.35;
       const h = 0.015 + this.frontLevels[i] * 0.095;
       const x = -1.75 + k * 3.5;
-      const skip = Math.abs(x) < 0.35;
-      this.tmpMat.makeScale(1, skip ? 0.0001 : h, 1).setPosition(x, -0.22 + h / 2, BOOTH_D / 2 + 0.01);
+      const skip = Math.abs(x) < 0.64;
+      this.tmpMat.makeScale(1, skip ? 0.0001 : h, 1).setPosition(x, -0.22 + h / 2, BOOTH_D / 2 + 0.024);
       this.frontBars.setMatrixAt(i, this.tmpMat);
       this.tmpColor.setHex(x < 0 ? BLUE : AMBER).lerp(this.tmpColorB(0xffffff), Math.min(0.45, this.frontLevels[i] * 0.45)).multiplyScalar(1.35);
       this.frontBars.setColorAt(i, this.tmpColor);
@@ -1609,14 +1645,83 @@ export class TurntableStage3D {
     return this.tmpColorBObj.setHex(hex);
   }
 
-  private updateMixerVu(L: AudioLevels) {
+  private applyActionControl(dt: number, t: number) {
+    const ev = this.actionControl;
+    let targetXf = 0;
+    let mainSpin = 1;
+    let sideSpin = 1;
+
+    switch (ev) {
+      case 'scratch_left':
+        targetXf = -0.095 + Math.sin(t * 16) * 0.025;
+        mainSpin = 0.2 + Math.sin(t * 20) * 1.45;
+        break;
+      case 'scratch_right':
+        targetXf = 0.095 + Math.sin(t * 16) * 0.025;
+        sideSpin = 0.2 + Math.sin(t * 20) * 1.45;
+        break;
+      case 'crossfader_cut':
+        targetXf = Math.sin(t * 11) > 0 ? 0.11 : -0.11;
+        break;
+      case 'eq_sweep':
+        targetXf = Math.sin(t * 2.4) * 0.045;
+        break;
+      case 'cue_headphones':
+        targetXf = -0.045;
+        sideSpin = 0.85;
+        break;
+      case 'drop_build':
+        targetXf = 0;
+        mainSpin = 1.08 + Math.sin(t * 8) * 0.08;
+        sideSpin = 1.08;
+        break;
+      case 'hype_cut':
+        targetXf = Math.sin(t * 14) > 0 ? 0.085 : -0.085;
+        mainSpin = 1.15;
+        sideSpin = 1.15;
+        break;
+      case 'nye_burst':
+        targetXf = Math.sin(t * 6) * 0.08;
+        mainSpin = 1.22;
+        sideSpin = 1.22;
+        break;
+      case 'talk_hand_cue':
+        targetXf = 0;
+        mainSpin = 0.92;
+        sideSpin = 0.92;
+        break;
+      case 'vinyl_swap':
+        targetXf = 0.06;
+        break;
+      case 'platter_groove':
+      default:
+        targetXf = Math.sin(t * 1.2) * 0.02;
+        break;
+    }
+
+    this.crossfaderX += (targetXf - this.crossfaderX) * Math.min(1, dt * 14);
+    if (this.crossfader) {
+      this.crossfader.position.x = this.crossfaderX;
+    }
+    if (!this.swapping) {
+      this.main.s.spinSpeed += (mainSpin - this.main.s.spinSpeed) * Math.min(1, dt * 10);
+    }
+    this.side.s.spinSpeed += (sideSpin - this.side.s.spinSpeed) * Math.min(1, dt * 10);
+  }
+
+  private updateMixerVu(t: number, L: AudioLevels) {
+    const ev = this.actionControl;
+    const eqBoost = ev === 'eq_sweep' ? 0.35 + 0.25 * Math.sin(t * 7) : 0;
+    const hypeBoost = ev === 'hype_cut' || ev === 'nye_burst' ? 0.42 : ev === 'drop_build' ? 0.28 : 0;
     for (let i = 0; i < 24; i++) {
       const col = i < 12 ? 0 : 1;
       const row = i % 12;
-      const lvl = col ? L.mid * 1.2 + L.beat * 0.2 : L.bass * 1.1 + L.beat * 0.25;
+      const scratchBoost = (ev === 'scratch_left' && col === 0) || (ev === 'scratch_right' && col === 1) ? 0.45 : 0;
+      const lvl = (col ? L.mid * 1.2 + L.beat * 0.2 : L.bass * 1.1 + L.beat * 0.25) + eqBoost + hypeBoost + scratchBoost;
       const lit = lvl * 12 > row;
-      this.tmpColor.setHex(lit ? (row > 9 ? 0xff4a3a : row > 6 ? AMBER : BLUE) : 0x20242c);
-      if (lit) this.tmpColor.multiplyScalar(1.5);
+      const accent = ev === 'cue_headphones' && col === 1 ? 0x38bdf8 : row > 9 ? 0xff4a3a : row > 6 ? AMBER : BLUE;
+      this.tmpColor.setHex(lit ? accent : 0x20242c);
+      if (lit) this.tmpColor.multiplyScalar(1.5 + (hypeBoost > 0 ? 0.35 : 0));
       this.mixerVu.setColorAt(i, this.tmpColor);
     }
     if (this.mixerVu.instanceColor) this.mixerVu.instanceColor.needsUpdate = true;
@@ -1624,11 +1729,15 @@ export class TurntableStage3D {
 
   private updateLights(t: number, L: AudioLevels) {
     const be = this.burst.energy;
-    this.amberLight.intensity = 38 + L.bass * 60 + L.beat * 25 + be * 220;
-    this.blueLight.intensity = 46 + L.mid * 60 + L.beat * 20 + be * 220;
+    const ev = this.actionControl;
+    const hypeLit = ev === 'hype_cut' || ev === 'nye_burst' ? 85 : ev === 'drop_build' ? 45 : 0;
+    const blueBias = ev === 'cue_headphones' || ev === 'scratch_left' ? 55 : ev === 'talk_hand_cue' ? 20 : 0;
+    const amberBias = ev === 'scratch_right' || ev === 'crossfader_cut' ? 55 : 0;
+    this.amberLight.intensity = 38 + L.bass * 60 + L.beat * 25 + be * 220 + hypeLit + amberBias;
+    this.blueLight.intensity = 46 + L.mid * 60 + L.beat * 20 + be * 220 + hypeLit + blueBias;
     this.amberLight.position.x = 4.6 + Math.sin(t * 0.5) * 0.5;
     this.blueLight.position.x = -4.6 + Math.cos(t * 0.45) * 0.5;
-    this.keyLight.intensity = 1.5 + be * 1.2;
+    this.keyLight.intensity = 1.5 + be * 1.2 + (ev === 'drop_build' ? 0.25 : 0);
     (this.beamL.material as THREE.MeshBasicMaterial).opacity = 0.05 + L.mid * 0.1 + be * 0.25;
     (this.beamR.material as THREE.MeshBasicMaterial).opacity = 0.05 + L.bass * 0.1 + be * 0.25;
     this.beamL.rotation.z = -0.5 + Math.sin(t * 0.6) * 0.12;
@@ -1669,6 +1778,7 @@ export class TurntableStage3D {
     this.ro?.disconnect();
     this.main.dispose();
     this.side.dispose();
+    this.concertSet.dispose();
     this.envTarget?.dispose();
     this.pmrem.dispose();
     Object.values(this.tex).forEach((t) => t.dispose());

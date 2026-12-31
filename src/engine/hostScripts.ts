@@ -37,7 +37,7 @@ export const HOST_SCRIPT_LINES: HostScriptLine[] = [
     id: 'launch-1',
     category: 'launch',
     label: '1 · Terminal Welcome',
-    text: "Welcome to Terminal 2027, everybody! You are locked in with Kitsune on dezo_ck_ for the official 1M1 Stories New Year's Eve Launch Party.",
+    text: "Welcome to Terminal 2027, everybody! You are locked in with Kitsune on re_kitsune for the official 1M1 Stories New Year's Eve Launch Party.",
     mood: 'warm',
     clip: 'IDLE_GROOVE',
   },
@@ -119,7 +119,7 @@ export const HOST_SCRIPT_LINES: HostScriptLine[] = [
     id: 'welcome-1',
     category: 'welcome',
     label: 'New Viewers Welcome',
-    text: 'Welcome in to everyone just pulling up to Terminal 2027! You are live at the 1M1 Stories Launch Party on dezo_ck_.',
+    text: 'Welcome in to everyone just pulling up to Terminal 2027! You are live at the 1M1 Stories Launch Party on re_kitsune.',
     mood: 'warm',
   },
   {

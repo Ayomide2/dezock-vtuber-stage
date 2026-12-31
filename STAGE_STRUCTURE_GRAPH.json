@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "companionRepo": "Ayomide2/1m1stories-web",
   "hosting": "Cloudflare Pages (dezock-vtuber-stage.pages.dev)",
-  "twitchHandle": "dezo_ck_",
+  "twitchHandle": "re_kitsune",
   "routes": [
     { "path": "/", "component": "src/pages/StagePage.tsx", "queryFlags": ["obs=1", "autoplay=1", "demo=1", "venue=<id>", "local=1"] },
     { "path": "/control", "hash": "#control", "component": "src/pages/ControlDeckPage.tsx" },
@@ -17,6 +17,7 @@
   ],
   "engines": [
     "src/engine/AudioVoiceEngine.ts",
+    "src/engine/ConcertStageSet3D.ts",
     "src/engine/StageController.ts",
     "src/engine/TurntableStage3D.ts",
     "src/engine/genreActions.ts",
@@ -30,7 +31,7 @@
   "bot": {
     "entry": "bot/twitch-bot.mjs",
     "runtime": "Node 22 (zero-dependency WebSocket IRCv3)",
-    "channel": "dezo_ck_"
+    "channel": "re_kitsune"
   },
   "assets": {
     "staticMaskBasePack": "public/assets/packs/team_blue_kitsune_dj_spiderverse",
@@ -63,6 +64,27 @@
     "STAGE_STRUCTURE_GRAPH.json",
     ".agents/rules/architecture-routing.md"
   ],
+  "minaSceneSequences": [
+    { "id": "hiphop_bounce_scene_1", "genre": "hiphop", "timestamps": "15:11-15:27", "frames": 24, "pages": 4, "turntableEvent": "platter_groove" },
+    { "id": "hiphop_scratch_scene_2", "genre": "hiphop", "timestamps": "18:26-18:41", "frames": 24, "pages": 4, "turntableEvent": "scratch_right" },
+    { "id": "rnb_groove_scene_1", "genre": "rnb", "timestamps": "01:40-02:00", "frames": 30, "pages": 5, "turntableEvent": "eq_sweep" },
+    { "id": "afro_amapiano_scene_1", "genre": "amapiano", "timestamps": "00:44-00:48 + 02:06-02:18", "frames": 24, "pages": 4, "turntableEvent": "cue_headphones" },
+    { "id": "house_groove_scene_1", "genre": "house", "timestamps": "47:49-48:04", "frames": 24, "pages": 4, "turntableEvent": "crossfader_cut" },
+    { "id": "edm_peak_drop_scene_1", "genre": "edm", "timestamps": "53:14-53:28", "frames": 24, "pages": 4, "turntableEvent": "nye_burst" }
+  ],
+  "turntableControlEvents": [
+    { "event": "platter_groove", "reaction": "Steady platter rotation with subtle warm deck lighting and balanced VU levels." },
+    { "event": "eq_sweep", "reaction": "Smooth EQ filter sweep accent across VU columns and deck glow." },
+    { "event": "crossfader_cut", "reaction": "Sharp 3D mixer crossfader slide between Deck A and Deck B." },
+    { "event": "scratch_left", "reaction": "Back-and-forth scratch nudge oscillation on the left platter + crossfader cue." },
+    { "event": "scratch_right", "reaction": "Back-and-forth scratch nudge oscillation on the right platter + crossfader cue." },
+    { "event": "cue_headphones", "reaction": "Subtle PFL/cue lighting tint and damped deck motion while monitoring." },
+    { "event": "drop_build", "reaction": "Accelerating platter tension, rising VU energy bars, and building deck glow." },
+    { "event": "hype_cut", "reaction": "Punchy peak-accent VU spike and bright amber/blue flash cuts." },
+    { "event": "vinyl_swap", "reaction": "Blueprint deck swap transition lighting synced with incoming record." },
+    { "event": "talk_hand_cue", "reaction": "Calm mixer hand-off lighting for sequential TALK_CYCLE while host speaks." },
+    { "event": "nye_burst", "reaction": "Peak celebratory VU strobe, crossfader hype, and warm golden deck burst." }
+  ],
   "invariants": [
     "static_porcelain_kitsune_mask_only",
     "no_idle_blink_in_genre_steps",
@@ -70,6 +92,7 @@
     "sub_beat_genre_cadence_enabled",
     "explicit_stage_z_index_stacking",
     "webgl_context_loss_recovery",
-    "single_active_vtuber_frame"
+    "single_active_vtuber_frame",
+    "action_turntable_event_tagging_and_sequential_mina_frames"
   ]
 }

@@ -1,5 +1,6 @@
-import type { SpiderverseStateKey } from './spiderversePack';
+import type { SpiderverseStateKey, TurntableControlEvent } from './spiderversePack';
 
+export type { TurntableControlEvent };
 export type GenreKey = 'hiphop' | 'rnb' | 'afrobeats' | 'amapiano' | 'house' | 'edm';
 
 export interface GenreSubBeat {
@@ -16,6 +17,8 @@ export interface GenreActionStep {
   frameKey: Exclude<SpiderverseStateKey, 'idle_blink'>;
   /** Beat count for this step when quantized to track BPM. */
   beats: number;
+  /** 3D turntable / mixer control event driven while this step is active. */
+  turntableEvent: TurntableControlEvent;
   /** Optional Spider-Verse RGB chromatic aberration punch on the accent beat. */
   rgbHit?: boolean;
 }
@@ -34,9 +37,13 @@ export interface GenreActionSequence {
   pageCount: number;
   /** Spine chapter anchor inside `playlist_flowchart.json`. */
   spineChapter: string;
+  /** Primary 3D turntable / mixer control event for this scene. */
+  turntableEvent: TurntableControlEvent;
+  /** Human-readable description of what the 3D booth/turntables do during this scene. */
+  controlSummary: string;
   /** Combined sub-moves observed in the continuous camera hold. */
   subBeats: GenreSubBeat[];
-  /** Playback step loop mapped onto the 25 static-mask Kitsune sprites. */
+  /** Strictly chronological playback step loop mapped onto the static-mask Kitsune sprites. */
   steps: GenreActionStep[];
   /** Optional drop-in folder for user-generated 6-panel replacement PNGs (`{CUSTOM_PACK_BASE}/{id}/frame_01.png`). */
   customPackSubdir: string;
@@ -74,6 +81,8 @@ export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
     frameCount: 24,
     pageCount: 4,
     spineChapter: 'ch3 (Hip-Hop Bounce · 15:11-15:27)',
+    turntableEvent: 'platter_groove',
+    controlSummary: 'Steady half-time platter pocket into mid-phrase EQ stab and clean crossfader reset.',
     customPackSubdir: 'hiphop_bounce_scene_1',
     subBeats: [
       {
@@ -93,14 +102,12 @@ export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
       },
     ],
     steps: [
-      { frameKey: 'hiphop_bounce_1_f01', beats: 0.5 },
-      { frameKey: 'hiphop_bounce_1_f02', beats: 0.5 },
-      { frameKey: 'hiphop_bounce_1_f03', beats: 0.5 },
-      { frameKey: 'mix_knobs_2', beats: 0.5 },
-      { frameKey: 'hiphop_bounce_1_f05', beats: 0.5 },
-      { frameKey: 'idle_groove_2', beats: 0.5 },
-      { frameKey: 'hiphop_bounce_1_f03', beats: 0.5 },
-      { frameKey: 'hiphop_bounce_1_f02', beats: 0.5 },
+      { frameKey: 'hiphop_bounce_1_f01', beats: 0.5, turntableEvent: 'platter_groove' },
+      { frameKey: 'hiphop_bounce_1_f02', beats: 0.5, turntableEvent: 'platter_groove' },
+      { frameKey: 'hiphop_bounce_1_f03', beats: 0.5, turntableEvent: 'eq_sweep' },
+      { frameKey: 'mix_knobs_2', beats: 0.5, turntableEvent: 'eq_sweep' },
+      { frameKey: 'hiphop_bounce_1_f05', beats: 0.5, turntableEvent: 'crossfader_cut' },
+      { frameKey: 'idle_groove_2', beats: 0.5, turntableEvent: 'platter_groove' },
     ],
   },
   {
@@ -113,6 +120,8 @@ export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
     frameCount: 24,
     pageCount: 4,
     spineChapter: 'ch3 (Hip-Hop Peak · 18:26-18:41)',
+    turntableEvent: 'scratch_right',
+    controlSummary: 'Hype cut into right-deck scratch, crossfader cut through center, and left-deck scratch reply.',
     customPackSubdir: 'hiphop_scratch_scene_2',
     subBeats: [
       {
@@ -132,14 +141,14 @@ export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
       },
     ],
     steps: [
-      { frameKey: 'hiphop_scratch_2_f01', beats: 0.5, rgbHit: true },
-      { frameKey: 'hiphop_scratch_2_f02', beats: 0.5 },
-      { frameKey: 'react_point_battle', beats: 0.5 },
-      { frameKey: 'scratch_right_1', beats: 0.5 },
-      { frameKey: 'scratch_right_2', beats: 0.5 },
-      { frameKey: 'mix_knobs_1', beats: 0.5 },
-      { frameKey: 'scratch_left_1', beats: 0.5 },
-      { frameKey: 'scratch_left_2', beats: 0.5 },
+      { frameKey: 'hiphop_scratch_2_f01', beats: 0.5, turntableEvent: 'hype_cut', rgbHit: true },
+      { frameKey: 'hiphop_scratch_2_f02', beats: 0.5, turntableEvent: 'hype_cut' },
+      { frameKey: 'react_point_battle', beats: 0.5, turntableEvent: 'drop_build' },
+      { frameKey: 'scratch_right_1', beats: 0.5, turntableEvent: 'scratch_right' },
+      { frameKey: 'scratch_right_2', beats: 0.5, turntableEvent: 'scratch_right' },
+      { frameKey: 'mix_knobs_1', beats: 0.5, turntableEvent: 'crossfader_cut' },
+      { frameKey: 'scratch_left_1', beats: 0.5, turntableEvent: 'scratch_left' },
+      { frameKey: 'scratch_left_2', beats: 0.5, turntableEvent: 'scratch_left' },
     ],
   },
   {
@@ -152,6 +161,8 @@ export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
     frameCount: 30,
     pageCount: 5,
     spineChapter: 'ch1 (R&B Pocket · 01:40-02:00)',
+    turntableEvent: 'eq_sweep',
+    controlSummary: 'Silky steady platter glide with gentle EQ filter sweep and smooth crossfader blend.',
     customPackSubdir: 'rnb_groove_scene_1',
     subBeats: [
       {
@@ -171,14 +182,12 @@ export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
       },
     ],
     steps: [
-      { frameKey: 'rnb_action_1_f01', beats: 0.5 },
-      { frameKey: 'rnb_action_1_f02', beats: 0.5 },
-      { frameKey: 'rnb_action_1_f03', beats: 0.5 },
-      { frameKey: 'rnb_action_1_f04', beats: 0.5 },
-      { frameKey: 'rnb_action_1_f05', beats: 0.5 },
-      { frameKey: 'rnb_action_1_f06', beats: 0.5 },
-      { frameKey: 'rnb_action_1_f05', beats: 0.5 },
-      { frameKey: 'rnb_action_1_f03', beats: 0.5 },
+      { frameKey: 'rnb_action_1_f01', beats: 0.5, turntableEvent: 'platter_groove' },
+      { frameKey: 'rnb_action_1_f02', beats: 0.5, turntableEvent: 'platter_groove' },
+      { frameKey: 'rnb_action_1_f03', beats: 0.5, turntableEvent: 'eq_sweep' },
+      { frameKey: 'rnb_action_1_f04', beats: 0.5, turntableEvent: 'eq_sweep' },
+      { frameKey: 'rnb_action_1_f05', beats: 0.5, turntableEvent: 'crossfader_cut' },
+      { frameKey: 'rnb_action_1_f06', beats: 0.5, turntableEvent: 'platter_groove' },
     ],
   },
   {
@@ -191,6 +200,8 @@ export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
     frameCount: 24,
     pageCount: 4,
     spineChapter: 'ch1 (Afro & Amapiano · 00:44-00:48, 02:06-02:18)',
+    turntableEvent: 'cue_headphones',
+    controlSummary: 'Log-drum platter bounce stepping into headphone cue, shaker EQ sculpt, and crossfader transition.',
     customPackSubdir: 'afro_amapiano_scene_1',
     subBeats: [
       {
@@ -210,14 +221,12 @@ export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
       },
     ],
     steps: [
-      { frameKey: 'amapiano_action_1_f01', beats: 0.5 },
-      { frameKey: 'amapiano_action_1_f02', beats: 0.5 },
-      { frameKey: 'amapiano_action_1_f03', beats: 0.5, rgbHit: true },
-      { frameKey: 'amapiano_action_1_f04', beats: 0.5 },
-      { frameKey: 'amapiano_action_1_f05', beats: 0.5 },
-      { frameKey: 'amapiano_action_1_f06', beats: 0.5 },
-      { frameKey: 'amapiano_action_1_f05', beats: 0.5 },
-      { frameKey: 'amapiano_action_1_f02', beats: 0.5 },
+      { frameKey: 'amapiano_action_1_f01', beats: 0.5, turntableEvent: 'platter_groove' },
+      { frameKey: 'amapiano_action_1_f02', beats: 0.5, turntableEvent: 'cue_headphones' },
+      { frameKey: 'amapiano_action_1_f03', beats: 0.5, turntableEvent: 'eq_sweep', rgbHit: true },
+      { frameKey: 'amapiano_action_1_f04', beats: 0.5, turntableEvent: 'platter_groove' },
+      { frameKey: 'amapiano_action_1_f05', beats: 0.5, turntableEvent: 'eq_sweep' },
+      { frameKey: 'amapiano_action_1_f06', beats: 0.5, turntableEvent: 'crossfader_cut' },
     ],
   },
   {
@@ -230,6 +239,8 @@ export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
     frameCount: 24,
     pageCount: 4,
     spineChapter: 'ch7 (House Peak 4×4 · 47:49-48:04)',
+    turntableEvent: 'crossfader_cut',
+    controlSummary: 'Four-on-the-floor platter lock ramping through EQ sweep, tension build, hype cut, and phrase crossfade.',
     customPackSubdir: 'house_groove_scene_1',
     subBeats: [
       {
@@ -249,14 +260,12 @@ export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
       },
     ],
     steps: [
-      { frameKey: 'house_groove_1_f01', beats: 0.5 },
-      { frameKey: 'mix_knobs_2', beats: 0.5 },
-      { frameKey: 'house_groove_1_f03', beats: 0.5, rgbHit: true },
-      { frameKey: 'drop_build', beats: 0.5 },
-      { frameKey: 'hype_1', beats: 0.5 },
-      { frameKey: 'house_groove_1_f06', beats: 0.5 },
-      { frameKey: 'mix_knobs_1', beats: 0.5 },
-      { frameKey: 'hype_2', beats: 0.5 },
+      { frameKey: 'house_groove_1_f01', beats: 0.5, turntableEvent: 'platter_groove' },
+      { frameKey: 'mix_knobs_2', beats: 0.5, turntableEvent: 'eq_sweep' },
+      { frameKey: 'house_groove_1_f03', beats: 0.5, turntableEvent: 'drop_build', rgbHit: true },
+      { frameKey: 'drop_build', beats: 0.5, turntableEvent: 'drop_build' },
+      { frameKey: 'hype_1', beats: 0.5, turntableEvent: 'hype_cut' },
+      { frameKey: 'house_groove_1_f06', beats: 0.5, turntableEvent: 'crossfader_cut' },
     ],
   },
   {
@@ -269,6 +278,8 @@ export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
     frameCount: 24,
     pageCount: 4,
     spineChapter: 'ch7 (EDM Festival Peak · 53:14-53:28)',
+    turntableEvent: 'nye_burst',
+    controlSummary: 'Festival tension drop_build escalating into hype_cut and peak nye_burst lighting/EQ surge.',
     customPackSubdir: 'edm_peak_drop_scene_1',
     isPeakShowcase: true,
     subBeats: [
@@ -289,14 +300,12 @@ export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
       },
     ],
     steps: [
-      { frameKey: 'edm_peak_1_f01', beats: 0.5, rgbHit: true },
-      { frameKey: 'edm_peak_1_f02', beats: 0.5 },
-      { frameKey: 'edm_peak_1_f03', beats: 0.5, rgbHit: true },
-      { frameKey: 'edm_peak_1_f04', beats: 0.5 },
-      { frameKey: 'nye_celebrate', beats: 0.75, rgbHit: true },
-      { frameKey: 'hype_2', beats: 0.5 },
-      { frameKey: 'hype_1', beats: 0.5 },
-      { frameKey: 'drop_build', beats: 0.5 },
+      { frameKey: 'edm_peak_1_f01', beats: 0.5, turntableEvent: 'drop_build', rgbHit: true },
+      { frameKey: 'edm_peak_1_f02', beats: 0.5, turntableEvent: 'drop_build' },
+      { frameKey: 'edm_peak_1_f03', beats: 0.5, turntableEvent: 'hype_cut', rgbHit: true },
+      { frameKey: 'edm_peak_1_f04', beats: 0.5, turntableEvent: 'hype_cut' },
+      { frameKey: 'nye_celebrate', beats: 0.75, turntableEvent: 'nye_burst', rgbHit: true },
+      { frameKey: 'hype_2', beats: 0.5, turntableEvent: 'hype_cut' },
     ],
   },
 ];
@@ -368,11 +377,15 @@ export function getCustomGenreFrameUrl(actionId: string, stepIndex: number): str
   return `${CUSTOM_GENRE_PACK_BASE}/${actionId}/frame_${n}.png`;
 }
 
-function sampleSequenceAt(
-  seq: GenreActionSequence,
-  elapsedMs: number,
-  bpm: number,
-): { frameKey: string; actionId: string; actionLabel: string; rgbHit: boolean } {
+export interface GenreFrameSample {
+  frameKey: string;
+  actionId: string;
+  actionLabel: string;
+  rgbHit: boolean;
+  turntableEvent: TurntableControlEvent;
+}
+
+function sampleSequenceAt(seq: GenreActionSequence, elapsedMs: number, bpm: number): GenreFrameSample {
   const safeBpm = Math.max(70, Math.min(160, bpm || 120));
   const beatMs = 60000 / safeBpm;
   const totalBeats = seq.steps.reduce((acc, s) => acc + Math.max(0.25, s.beats), 0) || 1;
@@ -387,6 +400,7 @@ function sampleSequenceAt(
         actionId: seq.id,
         actionLabel: seq.label,
         rgbHit: Boolean(step.rgbHit),
+        turntableEvent: step.turntableEvent,
       };
     }
   }
@@ -396,6 +410,7 @@ function sampleSequenceAt(
     actionId: seq.id,
     actionLabel: seq.label,
     rgbHit: Boolean(last?.rgbHit),
+    turntableEvent: last?.turntableEvent ?? seq.turntableEvent,
   };
 }
 
@@ -403,11 +418,7 @@ function sampleSequenceAt(
  * Resolve a specific MINA genre action sequence by `actionId` at `elapsedMs`,
  * quantized to the active track's `bpm`.
  */
-export function resolveGenreSequenceFrame(
-  actionId: string,
-  elapsedMs: number,
-  bpm = 120,
-): { frameKey: string; actionId: string; actionLabel: string; rgbHit: boolean } {
+export function resolveGenreSequenceFrame(actionId: string, elapsedMs: number, bpm = 120): GenreFrameSample {
   const seq = GENRE_ACTION_BY_ID[actionId] ?? GENRE_ACTION_SEQUENCES[0];
   return sampleSequenceAt(seq, elapsedMs, bpm);
 }
@@ -416,11 +427,7 @@ export function resolveGenreSequenceFrame(
  * Automatically rotate through the MINA genre choreography sequences matching `genreKey`
  * over `elapsedMs`.
  */
-export function resolveGenreActionFrame(
-  genreKey: GenreKey,
-  elapsedMs: number,
-  bpm = 120,
-): { frameKey: string; actionId: string; actionLabel: string; rgbHit: boolean } {
+export function resolveGenreActionFrame(genreKey: GenreKey, elapsedMs: number, bpm = 120): GenreFrameSample {
   const pool = getSequencesForGenre(genreKey, genreKey === 'edm');
   const safeBpm = Math.max(70, Math.min(160, bpm || 120));
   const beatMs = 60000 / safeBpm;

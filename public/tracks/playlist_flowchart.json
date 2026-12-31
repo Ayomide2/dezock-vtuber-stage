@@ -1,12 +1,12 @@
 {
   "version": "2.1",
-  "title": "dezo_ck_ · NYE 2027 Open-Format Flowchart (Hip-Hop → House → EDM)",
+  "title": "re_kitsune · NYE 2027 Open-Format Flowchart (Hip-Hop → House → EDM)",
   "subtitle": "Hip-Hop, R&B, Afrobeats/Amapiano, House & EDM • 2-Option 5× Vote Branches • 10:00 PM EST Launch → Midnight NYE 2027",
   "updatedAt": "2026-12-30T21:35:00Z",
-  "audioPolicy": "voice_and_music_only",
-  "audioPolicyNote": "STRICT: Only character voice (Jen · Fish Audio) + music Deck A/B crossfades are routed to Twitch. Zero airhorns, risers, braams, crowd swells, or SFX audio cues.",
-  "twitchChannel": "dezo_ck_",
-  "twitchUrl": "https://www.twitch.tv/dezo_ck_",
+  "audioPolicy": "music_voice_selected_sfx",
+  "audioPolicyNote": "Music (Deck A/B crossfades) + character voice (Jen · Fish Audio) + explicitly triggered creator-selected SFX only. Zero automatic background airhorns or risers.",
+  "twitchChannel": "re_kitsune",
+  "twitchUrl": "https://www.twitch.tv/re_kitsune",
   "votingUrl": "https://1m1stories.com/c/dezock",
   "launchStartIso": "2026-12-31T03:00:00Z",
   "launchStartEst": "Dec 30, 2026 · 10:00 PM EST",
@@ -218,7 +218,7 @@
     }
   ],
   "compliance": {
-    "twitchDjProgramRule": "All 30 primary tracks + 60 vote-branch options are sourced from Twitch DJ Program participating major/indie labels (UMG, WMG, Sony, EMPIRE/Merlin). Confirm exact track titles live in the Twitch DJ Music Catalog and keep VODs/Highlights/Clips disabled on @dezo_ck_.",
+    "twitchDjProgramRule": "All 30 primary tracks + 60 vote-branch options are sourced from Twitch DJ Program participating major/indie labels (UMG, WMG, Sony, EMPIRE/Merlin). Confirm exact track titles live in the Twitch DJ Music Catalog and keep VODs/Highlights/Clips disabled on @re_kitsune.",
     "clearanceCounts": {
       "twitch_dj_catalog": 30,
       "verify_twitch_catalog": 0

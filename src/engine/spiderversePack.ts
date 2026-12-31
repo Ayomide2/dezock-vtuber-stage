@@ -76,30 +76,46 @@ export type DjClipId =
   | 'REACT_POINT_BATTLE'
   | 'REACT_POINT_QR';
 
+export type TurntableControlEvent =
+  | 'platter_groove'
+  | 'eq_sweep'
+  | 'crossfader_cut'
+  | 'scratch_left'
+  | 'scratch_right'
+  | 'cue_headphones'
+  | 'drop_build'
+  | 'hype_cut'
+  | 'vinyl_swap'
+  | 'talk_hand_cue'
+  | 'nye_burst';
+
 export interface DjClipMeta {
   id: DjClipId;
   label: string;
   category: 'dance' | 'reaction';
   /** Auto-clear duration in ms (null = stays active until replaced or cleared). */
   durationMs: number | null;
+  /** Primary 3D turntable / mixer control event paired with this clip. */
+  turntableEvent: TurntableControlEvent;
   /** True when the clip benefits from Spider-Verse RGB chromatic aberration hit. */
   rgbHit?: boolean;
 }
 
 export const DJ_CLIP_LIST: DjClipMeta[] = [
-  { id: 'IDLE_GROOVE', label: 'Pocket Groove', category: 'dance', durationMs: null },
-  { id: 'CUE_MIX', label: 'Cue & Mix', category: 'dance', durationMs: 8000 },
-  { id: 'SCRATCH_LEFT', label: 'Scratch Left', category: 'dance', durationMs: 5000 },
-  { id: 'SCRATCH_RIGHT', label: 'Scratch Right', category: 'dance', durationMs: 5000 },
-  { id: 'VINYL_SWAP', label: 'Vinyl Swap', category: 'dance', durationMs: 3400 },
-  { id: 'DROP_HYPE', label: 'Drop Hype', category: 'dance', durationMs: 5000, rgbHit: true },
-  { id: 'NYE_CELEBRATE', label: 'NYE 2027', category: 'dance', durationMs: 12000, rgbHit: true },
-  { id: 'REACT_WHOA', label: 'Whoa!', category: 'reaction', durationMs: 2400, rgbHit: true },
-  { id: 'REACT_LAUGH', label: 'Laugh', category: 'reaction', durationMs: 2600 },
-  { id: 'REACT_SMIRK', label: 'Smirk', category: 'reaction', durationMs: 2200 },
-  { id: 'REACT_POINT_BATTLE', label: 'Point Battle', category: 'reaction', durationMs: 3200 },
-  { id: 'REACT_POINT_QR', label: 'Point QR 5×', category: 'reaction', durationMs: 3200 },
-  { id: 'SHATTER_REACT', label: 'Shatter Boom', category: 'reaction', durationMs: 1950, rgbHit: true },
+  { id: 'IDLE_GROOVE', label: 'Pocket Groove', category: 'dance', durationMs: null, turntableEvent: 'platter_groove' },
+  { id: 'CUE_MIX', label: 'Cue & Mix', category: 'dance', durationMs: 8000, turntableEvent: 'cue_headphones' },
+  { id: 'SCRATCH_LEFT', label: 'Scratch Left', category: 'dance', durationMs: 5000, turntableEvent: 'scratch_left' },
+  { id: 'SCRATCH_RIGHT', label: 'Scratch Right', category: 'dance', durationMs: 5000, turntableEvent: 'scratch_right' },
+  { id: 'VINYL_SWAP', label: 'Vinyl Swap', category: 'dance', durationMs: 3400, turntableEvent: 'vinyl_swap' },
+  { id: 'DROP_HYPE', label: 'Drop Hype', category: 'dance', durationMs: 5000, turntableEvent: 'hype_cut', rgbHit: true },
+  { id: 'NYE_CELEBRATE', label: 'NYE 2027', category: 'dance', durationMs: 12000, turntableEvent: 'nye_burst', rgbHit: true },
+  { id: 'TALK_CYCLE', label: 'Talk Hand Cue', category: 'reaction', durationMs: null, turntableEvent: 'talk_hand_cue' },
+  { id: 'REACT_WHOA', label: 'Whoa!', category: 'reaction', durationMs: 2400, turntableEvent: 'hype_cut', rgbHit: true },
+  { id: 'REACT_LAUGH', label: 'Laugh', category: 'reaction', durationMs: 2600, turntableEvent: 'platter_groove' },
+  { id: 'REACT_SMIRK', label: 'Smirk', category: 'reaction', durationMs: 2200, turntableEvent: 'crossfader_cut' },
+  { id: 'REACT_POINT_BATTLE', label: 'Point Battle', category: 'reaction', durationMs: 3200, turntableEvent: 'drop_build' },
+  { id: 'REACT_POINT_QR', label: 'Point QR 5×', category: 'reaction', durationMs: 3200, turntableEvent: 'eq_sweep' },
+  { id: 'SHATTER_REACT', label: 'Shatter Boom', category: 'reaction', durationMs: 1950, turntableEvent: 'nye_burst', rgbHit: true },
 ];
 
 export const DJ_CLIP_BY_ID: Partial<Record<DjClipId, DjClipMeta>> = Object.fromEntries(
@@ -169,11 +185,13 @@ export const SPIDERVERSE_FRAME_KEYS = Object.keys(SPIDERVERSE_FRAME_URLS);
 export interface ClipSample {
   frameKey: string;
   rgbHit: boolean;
+  turntableEvent: TurntableControlEvent;
 }
 
 /**
  * Resolve which preloaded Kitsune DJ Spider-Verse frame to display at `elapsedMs`,
  * beat-quantized to the active track's BPM (static mask — no lip-sync frames).
+ * Every returned sample carries an explicit `turntableEvent` for live 3D deck/mixer sync.
  */
 export function resolveClipFrame(clip: DjClipId, elapsedMs: number, bpm = 115): ClipSample {
   const safeBpm = Math.max(70, Math.min(160, bpm || 115));
@@ -182,62 +200,92 @@ export function resolveClipFrame(clip: DjClipId, elapsedMs: number, bpm = 115): 
 
   switch (clip) {
     case 'IDLE_GROOVE': {
-      const seq = ['idle_groove_1', 'idle_groove_2', 'mix_knobs_1', 'mix_knobs_2'];
+      const seq: Array<{ frameKey: string; event: TurntableControlEvent }> = [
+        { frameKey: 'idle_groove_1', event: 'platter_groove' },
+        { frameKey: 'idle_groove_2', event: 'platter_groove' },
+        { frameKey: 'mix_knobs_1', event: 'eq_sweep' },
+        { frameKey: 'mix_knobs_2', event: 'eq_sweep' },
+      ];
       const idx = Math.floor(t / (beatMs * 0.5)) % seq.length;
-      return { frameKey: seq[idx], rgbHit: false };
+      return { frameKey: seq[idx].frameKey, rgbHit: false, turntableEvent: seq[idx].event };
     }
     case 'CUE_MIX': {
-      if (t < beatMs * 1.5) return { frameKey: 'cue_headphones', rgbHit: false };
-      const seq = ['mix_knobs_1', 'mix_knobs_2', 'cue_headphones', 'mix_knobs_2'];
+      if (t < beatMs * 1.5) return { frameKey: 'cue_headphones', rgbHit: false, turntableEvent: 'cue_headphones' };
+      const seq: Array<{ frameKey: string; event: TurntableControlEvent }> = [
+        { frameKey: 'mix_knobs_1', event: 'eq_sweep' },
+        { frameKey: 'mix_knobs_2', event: 'crossfader_cut' },
+        { frameKey: 'cue_headphones', event: 'cue_headphones' },
+        { frameKey: 'mix_knobs_2', event: 'eq_sweep' },
+      ];
       const idx = Math.floor((t - beatMs * 1.5) / (beatMs * 0.5)) % seq.length;
-      return { frameKey: seq[idx], rgbHit: false };
+      return { frameKey: seq[idx].frameKey, rgbHit: false, turntableEvent: seq[idx].event };
     }
     case 'SCRATCH_LEFT': {
       const idx = Math.floor(t / (beatMs * 0.4)) % 2;
-      return { frameKey: idx === 0 ? 'scratch_left_1' : 'scratch_left_2', rgbHit: false };
+      return { frameKey: idx === 0 ? 'scratch_left_1' : 'scratch_left_2', rgbHit: false, turntableEvent: 'scratch_left' };
     }
     case 'SCRATCH_RIGHT': {
       const idx = Math.floor(t / (beatMs * 0.4)) % 2;
-      return { frameKey: idx === 0 ? 'scratch_right_1' : 'scratch_right_2', rgbHit: false };
+      return { frameKey: idx === 0 ? 'scratch_right_1' : 'scratch_right_2', rgbHit: false, turntableEvent: 'scratch_right' };
     }
     case 'VINYL_SWAP': {
-      if (t < 1800) return { frameKey: 'vinyl_hold', rgbHit: false };
-      if (t < 2450) return { frameKey: 'drop_build', rgbHit: false };
+      if (t < 1800) return { frameKey: 'vinyl_hold', rgbHit: false, turntableEvent: 'vinyl_swap' };
+      if (t < 2450) return { frameKey: 'drop_build', rgbHit: false, turntableEvent: 'drop_build' };
       const step = Math.floor((t - 2450) / 280) % 2;
-      return { frameKey: step === 0 ? 'hype_1' : 'hype_2', rgbHit: t < 3100 };
+      return { frameKey: step === 0 ? 'hype_1' : 'hype_2', rgbHit: t < 3100, turntableEvent: 'hype_cut' };
     }
     case 'DROP_HYPE': {
-      if (t < beatMs * 1.2) return { frameKey: 'drop_build', rgbHit: false };
-      const seq = ['hype_1', 'hype_2', 'drop_build', 'hype_1'];
+      if (t < beatMs * 1.2) return { frameKey: 'drop_build', rgbHit: false, turntableEvent: 'drop_build' };
+      const seq: Array<{ frameKey: string; event: TurntableControlEvent }> = [
+        { frameKey: 'hype_1', event: 'hype_cut' },
+        { frameKey: 'hype_2', event: 'hype_cut' },
+        { frameKey: 'drop_build', event: 'drop_build' },
+        { frameKey: 'hype_1', event: 'crossfader_cut' },
+      ];
       const idx = Math.floor((t - beatMs * 1.2) / (beatMs * 0.5)) % seq.length;
-      return { frameKey: seq[idx], rgbHit: idx === 0 };
+      return { frameKey: seq[idx].frameKey, rgbHit: idx === 0, turntableEvent: seq[idx].event };
     }
     case 'NYE_CELEBRATE': {
-      const seq = ['nye_celebrate', 'hype_1', 'hype_2', 'nye_celebrate', 'drop_build', 'hype_2'];
+      const seq: Array<{ frameKey: string; event: TurntableControlEvent }> = [
+        { frameKey: 'nye_celebrate', event: 'nye_burst' },
+        { frameKey: 'hype_1', event: 'hype_cut' },
+        { frameKey: 'hype_2', event: 'hype_cut' },
+        { frameKey: 'nye_celebrate', event: 'nye_burst' },
+        { frameKey: 'drop_build', event: 'drop_build' },
+        { frameKey: 'hype_2', event: 'nye_burst' },
+      ];
       const idx = Math.floor(t / (beatMs * 0.5)) % seq.length;
-      return { frameKey: seq[idx], rgbHit: seq[idx] === 'nye_celebrate' };
+      return { frameKey: seq[idx].frameKey, rgbHit: seq[idx].frameKey === 'nye_celebrate', turntableEvent: seq[idx].event };
     }
     case 'TALK_CYCLE': {
-      // Calm masked-DJ hand-gesture cadence (smooth flow, zero rapid syllable flapping)
-      const seq = ['talk_mid', 'talk_open', 'talk_smile_open', 'talk_open', 'talk_mid', 'mix_knobs_1'];
-      const idx = Math.floor(t / 420) % seq.length;
-      return { frameKey: seq[idx], rgbHit: false };
+      // Sequential masked-DJ talking gesture flow (zero blinking, zero lip-sync):
+      // talk_mid -> talk_open -> talk_smile_open -> mix_knobs_1 -> cue_headphones -> talk_mid
+      const seq: Array<{ frameKey: string; event: TurntableControlEvent }> = [
+        { frameKey: 'talk_mid', event: 'talk_hand_cue' },
+        { frameKey: 'talk_open', event: 'talk_hand_cue' },
+        { frameKey: 'talk_smile_open', event: 'talk_hand_cue' },
+        { frameKey: 'mix_knobs_1', event: 'eq_sweep' },
+        { frameKey: 'cue_headphones', event: 'cue_headphones' },
+        { frameKey: 'talk_mid', event: 'talk_hand_cue' },
+      ];
+      const idx = Math.floor(t / 480) % seq.length;
+      return { frameKey: seq[idx].frameKey, rgbHit: false, turntableEvent: seq[idx].event };
     }
     case 'SHATTER_REACT': {
-      if (t < 520) return { frameKey: 'shatter_coil', rgbHit: false };
-      return { frameKey: 'shatter_boom', rgbHit: t < 1150 };
+      if (t < 520) return { frameKey: 'shatter_coil', rgbHit: false, turntableEvent: 'drop_build' };
+      return { frameKey: 'shatter_boom', rgbHit: t < 1150, turntableEvent: 'nye_burst' };
     }
     case 'REACT_WHOA':
-      return { frameKey: 'react_whoa', rgbHit: t < 650 };
+      return { frameKey: 'react_whoa', rgbHit: t < 650, turntableEvent: 'hype_cut' };
     case 'REACT_LAUGH':
-      return { frameKey: Math.floor(t / 650) % 2 === 0 ? 'react_laugh' : 'idle_groove_2', rgbHit: false };
+      return { frameKey: Math.floor(t / 650) % 2 === 0 ? 'react_laugh' : 'idle_groove_2', rgbHit: false, turntableEvent: 'platter_groove' };
     case 'REACT_SMIRK':
-      return { frameKey: 'react_smirk', rgbHit: false };
+      return { frameKey: 'react_smirk', rgbHit: false, turntableEvent: 'crossfader_cut' };
     case 'REACT_POINT_BATTLE':
-      return { frameKey: 'react_point_battle', rgbHit: false };
+      return { frameKey: 'react_point_battle', rgbHit: false, turntableEvent: 'drop_build' };
     case 'REACT_POINT_QR':
-      return { frameKey: 'react_point_qr', rgbHit: false };
+      return { frameKey: 'react_point_qr', rgbHit: false, turntableEvent: 'eq_sweep' };
     default:
-      return { frameKey: 'idle_groove_1', rgbHit: false };
+      return { frameKey: 'idle_groove_1', rgbHit: false, turntableEvent: 'platter_groove' };
   }
 }

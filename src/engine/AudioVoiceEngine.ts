@@ -4,8 +4,9 @@ import type { HostId, Mood, SfxKind, Track } from './types';
 /**
  * AudioVoiceEngine
  * ----------------
- * Strict Twitch broadcast audio rule: ONLY Character Voice (Fish Audio · Jen) + Music are sent to
- * the master output. Zero SFX playback, zero risers, horns, scratches, or noise beds.
+ * Twitch broadcast audio rule (`music_voice_selected_sfx`): Character Voice (Fish Audio · Jen) +
+ * Music + **explicitly triggered creator-selected SFX only** (zero automatic background airhorns,
+ * risers, or noise beds).
  *
  * 1. Dual-deck DJ mixer (Deck A / Deck B + procedural demo groove) with per-deck BiquadFilter
  *    blends and equal-power crossfades, supporting R2/HTTPS streams, Epidemic previews, and local
@@ -13,6 +14,8 @@ import type { HostId, Mood, SfxKind, Track } from './types';
  * 2. Voice fallback chain: 1m1stories.com Fish Audio (Jen Voice ID) proxy -> `VITE_FISH_AUDIO_URL`
  *    -> `VITE_EPIDEMIC_VOICE_URL` -> browser Web Speech API. All drive `voice` / `isSpeaking`
  *    through `voiceAnalyser` and smoothly duck the music bus while Jen speaks.
+ * 3. Creator-selected SFX (`loadSfxManifest` / `playSfx`) routed cleanly alongside music + voice
+ *    only when explicitly triggered by the creator.
  */
 
 export interface AudioLevels {
@@ -112,6 +115,9 @@ export class AudioVoiceEngine {
   private activeDeck: 0 | 1 = 0;
   private voiceEl: HTMLAudioElement;
   private noiseBuf: AudioBuffer | null = null;
+  private sfxManifest = new Map<string, string>();
+  private sfxBuffers = new Map<string, AudioBuffer>();
+  private sfxGain: GainNode | null = null;
 
   private bassAvg = 0;
   private lastBeat = 0;
@@ -258,16 +264,83 @@ export class AudioVoiceEngine {
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
   }
 
-  // ───────────────────────────── SFX (disabled for Twitch) ─────────────────────────────
+  // ───────────────────────────── Creator-Selected SFX (explicit trigger only) ─────────────────────────────
 
-  /** No-op: Twitch output is strictly Character Voice + Music only (no SFX loaded). */
+  /** Load `/sfx/manifest.json` mapping SFX keys to local `/sfx/*.mp3` URLs (zero auto-play). */
   async loadSfxManifest(): Promise<void> {
-    return;
+    try {
+      const res = await fetch('/sfx/manifest.json', { cache: 'no-store' });
+      if (!res.ok) return;
+      const json = (await res.json()) as Record<string, unknown>;
+      const entries = (json?.sfx && typeof json.sfx === 'object' ? json.sfx : json) as Record<string, unknown>;
+      for (const [key, val] of Object.entries(entries)) {
+        if (typeof val === 'string' && val.trim()) {
+          this.sfxManifest.set(key, val.trim());
+        } else if (val && typeof val === 'object' && typeof (val as { file?: unknown }).file === 'string') {
+          const f = (val as { file: string }).file.trim();
+          this.sfxManifest.set(key, isHttpUrl(f) || f.startsWith('/') ? f : `/sfx/${f}`);
+        }
+      }
+    } catch {
+      // Optional manifest; direct URLs still work via playSfx().
+    }
   }
 
-  /** No-op: Twitch output is strictly Character Voice + Music only (no SFX played). */
-  playSfx(_kind: AnySfxKind, _volume = 0): void {
-    return;
+  /**
+   * Explicitly trigger a single creator-selected SFX clip (manifest key or direct URL).
+   * Never fires automatically in background transitions.
+   */
+  playSfx(kindOrUrl: AnySfxKind | string, volume = 0.72): void {
+    const clampedVol = Math.max(0, Math.min(1, volume));
+    if (clampedVol <= 0.001) return;
+
+    const raw = String(kindOrUrl || '').trim();
+    if (!raw) return;
+    const url = isHttpUrl(raw) || raw.startsWith('/')
+      ? raw
+      : this.sfxManifest.get(raw) ?? `/sfx/${raw}.mp3`;
+
+    if (this.ctx && this.master) {
+      if (!this.sfxGain) {
+        this.sfxGain = this.ctx.createGain();
+        this.sfxGain.connect(this.master);
+      }
+      const playBuffer = (buf: AudioBuffer) => {
+        if (!this.ctx || !this.sfxGain) return;
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const g = this.ctx.createGain();
+        g.gain.value = clampedVol;
+        src.connect(g);
+        g.connect(this.sfxGain);
+        src.start();
+      };
+      const cached = this.sfxBuffers.get(url);
+      if (cached) {
+        playBuffer(cached);
+        return;
+      }
+      fetch(url)
+        .then((r) => (r.ok ? r.arrayBuffer() : null))
+        .then((ab) => (ab && this.ctx ? this.ctx.decodeAudioData(ab) : null))
+        .then((buf) => {
+          if (!buf) return;
+          this.sfxBuffers.set(url, buf);
+          playBuffer(buf);
+        })
+        .catch(() => {
+          // Fallback to HTMLAudioElement for CORS-restricted external SFX URLs
+          const el = new Audio(url);
+          el.volume = clampedVol;
+          el.play().catch(() => {});
+        });
+      return;
+    }
+
+    // Fallback when AudioContext is not yet resumed
+    const el = new Audio(url);
+    el.volume = clampedVol;
+    el.play().catch(() => {});
   }
 
   // ───────────────────────────── playlist ─────────────────────────────

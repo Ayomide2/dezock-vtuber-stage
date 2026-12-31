@@ -7,6 +7,7 @@ import {
   SPIDERVERSE_FRAME_KEYS,
   SPIDERVERSE_FRAME_URLS,
   resolveClipFrame,
+  type TurntableControlEvent,
 } from '../engine/spiderversePack';
 import type { Expression, HostId, StageState } from '../engine/types';
 
@@ -102,6 +103,7 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
     let activeImg: HTMLImageElement | null = null;
     let lastHost: HostId | null = null;
     let lastRgb = false;
+    let lastControlEvent: TurntableControlEvent | null = null;
     let lastSwapAt = 0;
     let swapDir = 1;
     let lastRect: VTuberRect | null = null;
@@ -149,6 +151,7 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
       const t = now / 1000;
       const wallNow = Date.now();
       const { host, expression, actionClip, speech, bpm, genre, shoutoutAt } = live.current;
+      const stage = getStage();
 
       if (host !== lastHost) {
         clearAllActive();
@@ -166,6 +169,7 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
         //           3. Calm masked-DJ hand-gesture TALK_CYCLE while Jen voice speaks ->
         //           4. Genre-matched MINA long-hold choreography (`resolveGenreActionFrame`)
         let frameKey = 'idle_groove_1';
+        let controlEvent: TurntableControlEvent = 'platter_groove';
         const isPriorityEvent = actionClip && (actionClip.clip === 'SHATTER_REACT' || actionClip.clip === 'VINYL_SWAP');
         const speechDuration = speech ? Math.max(4500, speech.text.length * 62) : 0;
         const speechElapsed = speech ? wallNow - speech.ts : Infinity;
@@ -175,16 +179,19 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
           const s = resolveClipFrame(actionClip.clip, wallNow - actionClip.startedAt, bpm);
           frameKey = s.frameKey;
           rgbHit = s.rgbHit;
+          controlEvent = s.turntableEvent;
           motionIntensity = actionClip.clip === 'SHATTER_REACT' ? 1.65 : 1.25;
         } else if (actionClip) {
           const s = resolveClipFrame(actionClip.clip, wallNow - actionClip.startedAt, bpm);
           frameKey = s.frameKey;
           rgbHit = s.rgbHit;
+          controlEvent = s.turntableEvent;
           motionIntensity = actionClip.clip === 'DROP_HYPE' || actionClip.clip === 'NYE_CELEBRATE' ? 1.5 : 1.15;
         } else if (speechActive || L.isSpeaking) {
           const talkElapsed = speechActive ? speechElapsed : now;
           const s = resolveClipFrame('TALK_CYCLE', talkElapsed, bpm);
           frameKey = s.frameKey;
+          controlEvent = s.turntableEvent;
           motionIntensity = 1.15;
         } else {
           // Genre-mapped MINA choreography auto-runs continuously while idle/grooving
@@ -192,6 +199,13 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
           const s = resolveGenreActionFrame(genreKey, now, bpm);
           frameKey = s.frameKey;
           rgbHit = s.rgbHit;
+          controlEvent = s.turntableEvent;
+        }
+
+        // Sync live 3D turntable / mixer controls whenever the active control event changes
+        if (stage && controlEvent !== lastControlEvent) {
+          lastControlEvent = controlEvent;
+          stage.setActionControl(controlEvent);
         }
 
         // Brief RGB split on fresh 5× Power Vote shoutouts
@@ -225,7 +239,6 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
       }
 
       // ── position from the 3D camera ──
-      const stage = getStage();
       const r = stage ? stage.vtuberRect : rect;
       const W = root.clientWidth || 1920;
       const H = root.clientHeight || 1080;

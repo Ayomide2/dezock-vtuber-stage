@@ -92,11 +92,49 @@ def main() -> int:
         if not re.search(pattern, css, re.DOTALL):
             errors.append(f"stage.css missing expected z-index: {z_val} for {selector}")
 
-    # 6. WebGL context recovery guard in TurntableStage3D.ts
+    # 6. WebGL context recovery guard & ConcertStageSet3D mount in TurntableStage3D.ts
     ts3d = read_text("src/engine/TurntableStage3D.ts")
-    for token in ("webglcontextlost", "webglcontextrestored", "this.contextLost"):
+    for token in ("webglcontextlost", "webglcontextrestored", "this.contextLost", "ConcertStageSet3D"):
         if token not in ts3d:
-            errors.append(f"TurntableStage3D.ts missing WebGL recovery guard: {token}")
+            errors.append(f"TurntableStage3D.ts missing required guard/mount: {token}")
+
+    # 7. Modular ConcertStageSet3D.ts guard
+    cs_path = ROOT / "src/engine/ConcertStageSet3D.ts"
+    if not cs_path.is_file():
+        errors.append("Missing src/engine/ConcertStageSet3D.ts")
+    else:
+        cs_src = cs_path.read_text(encoding="utf-8")
+        for token in ("class ConcertStageSet3D", "loadExternalStageGlb", "dispose("):
+            if token not in cs_src:
+                errors.append(f"ConcertStageSet3D.ts missing required symbol: {token}")
+
+    # 8. Action <-> Turntable Control Event contract guards
+    canonical_scenes = [
+        "hiphop_bounce_scene_1",
+        "hiphop_scratch_scene_2",
+        "rnb_groove_scene_1",
+        "afro_amapiano_scene_1",
+        "house_groove_scene_1",
+        "edm_peak_drop_scene_1",
+    ]
+    for scene_id in canonical_scenes:
+        if scene_id not in ga_src:
+            errors.append(f"genreActions.ts missing canonical MINA scene ID: {scene_id}")
+    step_lines = re.findall(r"\{\s*frameKey:\s*'[^']+'[^}]*\}", ga_src)
+    missing_event_steps = [s for s in step_lines if "turntableEvent:" not in s]
+    if missing_event_steps:
+        errors.append(f"genreActions.ts has {len(missing_event_steps)} step(s) missing turntableEvent")
+    if "setActionControl" not in ts3d:
+        errors.append("TurntableStage3D.ts missing setActionControl() method")
+    dj_src = read_text("src/components/DjVtuberLayer.tsx")
+    if "setActionControl" not in dj_src:
+        errors.append("DjVtuberLayer.tsx must invoke setActionControl() on active turntableEvent changes")
+    graph_scenes = graph.get("minaSceneSequences", [])
+    if len(graph_scenes) != 6:
+        errors.append(f"STAGE_STRUCTURE_GRAPH.json minaSceneSequences must list 6 canonical scenes, found {len(graph_scenes)}")
+    graph_events = graph.get("turntableControlEvents", [])
+    if len(graph_events) < 11:
+        errors.append(f"STAGE_STRUCTURE_GRAPH.json turntableControlEvents must list >= 11 events, found {len(graph_events)}")
 
     result = {
         "routing_files_checked": len(required_files),
