@@ -62,7 +62,7 @@ interface CamState {
 const CAMERA_PRESETS: Record<CameraPreset, CamState> = {
   booth_wide: { px: 0, py: 1.28, pz: 7.4, tx: 0, ty: 1.12, tz: -0.4, fov: 26 },
   turntable_macro: { px: -0.95, py: 1.55, pz: 2.65, tx: -1.05, ty: 0.24, tz: 0.25, fov: 28 },
-  host_closeup: { px: 0, py: 1.52, pz: 3.7, tx: 0, ty: 1.38, tz: -0.85, fov: 26 },
+  host_closeup: { px: 0, py: 1.38, pz: 4.9, tx: 0, ty: 1.05, tz: -0.65, fov: 27 },
 };
 
 export interface SwapHooks {
@@ -920,6 +920,7 @@ export class TurntableStage3D {
   private swapQueue: Promise<void> = Promise.resolve();
   private playing = true;
   private disposed = false;
+  private contextLost = false;
   private pmrem: THREE.PMREMGenerator;
   private envTarget: THREE.WebGLRenderTarget | null = null;
 
@@ -959,7 +960,16 @@ export class TurntableStage3D {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.localClippingEnabled = true;
     const el = this.renderer.domElement;
-    el.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;';
+    el.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;z-index:2;';
+    el.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      this.contextLost = true;
+    });
+    el.addEventListener('webglcontextrestored', () => {
+      this.contextLost = false;
+      this.resize();
+      this.renderer.compile(this.scene, this.camera);
+    });
     host.appendChild(el);
 
     this.tex = makeTextures();
@@ -1505,7 +1515,7 @@ export class TurntableStage3D {
   }
 
   private frame() {
-    if (this.disposed) return;
+    if (this.disposed || this.contextLost) return;
     const dt = Math.min(0.05, this.clock.getDelta());
     const t = this.clock.elapsedTime;
     this.frameCount++;

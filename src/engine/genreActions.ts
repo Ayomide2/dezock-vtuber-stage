@@ -93,12 +93,14 @@ export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
       },
     ],
     steps: [
-      { frameKey: 'hiphop_bounce_1_f01', beats: 2 },
-      { frameKey: 'hiphop_bounce_1_f02', beats: 2 },
-      { frameKey: 'hiphop_bounce_1_f03', beats: 2 },
-      { frameKey: 'mix_knobs_2', beats: 2 },
-      { frameKey: 'hiphop_bounce_1_f05', beats: 2 },
-      { frameKey: 'idle_groove_2', beats: 2 },
+      { frameKey: 'hiphop_bounce_1_f01', beats: 0.5 },
+      { frameKey: 'hiphop_bounce_1_f02', beats: 0.5 },
+      { frameKey: 'hiphop_bounce_1_f03', beats: 0.5 },
+      { frameKey: 'mix_knobs_2', beats: 0.5 },
+      { frameKey: 'hiphop_bounce_1_f05', beats: 0.5 },
+      { frameKey: 'idle_groove_2', beats: 0.5 },
+      { frameKey: 'hiphop_bounce_1_f03', beats: 0.5 },
+      { frameKey: 'hiphop_bounce_1_f02', beats: 0.5 },
     ],
   },
   {
@@ -130,12 +132,14 @@ export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
       },
     ],
     steps: [
-      { frameKey: 'hiphop_scratch_2_f01', beats: 2, rgbHit: true },
-      { frameKey: 'hiphop_scratch_2_f02', beats: 2 },
-      { frameKey: 'react_point_battle', beats: 2 },
-      { frameKey: 'scratch_right_1', beats: 2 },
-      { frameKey: 'scratch_right_2', beats: 2 },
-      { frameKey: 'mix_knobs_1', beats: 2 },
+      { frameKey: 'hiphop_scratch_2_f01', beats: 0.5, rgbHit: true },
+      { frameKey: 'hiphop_scratch_2_f02', beats: 0.5 },
+      { frameKey: 'react_point_battle', beats: 0.5 },
+      { frameKey: 'scratch_right_1', beats: 0.5 },
+      { frameKey: 'scratch_right_2', beats: 0.5 },
+      { frameKey: 'mix_knobs_1', beats: 0.5 },
+      { frameKey: 'scratch_left_1', beats: 0.5 },
+      { frameKey: 'scratch_left_2', beats: 0.5 },
     ],
   },
   {
@@ -167,12 +171,14 @@ export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
       },
     ],
     steps: [
-      { frameKey: 'rnb_action_1_f01', beats: 2 },
-      { frameKey: 'rnb_action_1_f02', beats: 2 },
-      { frameKey: 'rnb_action_1_f03', beats: 2 },
-      { frameKey: 'rnb_action_1_f04', beats: 2 },
-      { frameKey: 'rnb_action_1_f05', beats: 2 },
-      { frameKey: 'rnb_action_1_f06', beats: 2 },
+      { frameKey: 'rnb_action_1_f01', beats: 0.5 },
+      { frameKey: 'rnb_action_1_f02', beats: 0.5 },
+      { frameKey: 'rnb_action_1_f03', beats: 0.5 },
+      { frameKey: 'rnb_action_1_f04', beats: 0.5 },
+      { frameKey: 'rnb_action_1_f05', beats: 0.5 },
+      { frameKey: 'rnb_action_1_f06', beats: 0.5 },
+      { frameKey: 'rnb_action_1_f05', beats: 0.5 },
+      { frameKey: 'rnb_action_1_f03', beats: 0.5 },
     ],
   },
   {
@@ -204,12 +210,14 @@ export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
       },
     ],
     steps: [
-      { frameKey: 'amapiano_action_1_f01', beats: 2 },
-      { frameKey: 'amapiano_action_1_f02', beats: 2 },
-      { frameKey: 'amapiano_action_1_f03', beats: 2, rgbHit: true },
-      { frameKey: 'amapiano_action_1_f04', beats: 2 },
-      { frameKey: 'amapiano_action_1_f05', beats: 2 },
-      { frameKey: 'amapiano_action_1_f06', beats: 2 },
+      { frameKey: 'amapiano_action_1_f01', beats: 0.5 },
+      { frameKey: 'amapiano_action_1_f02', beats: 0.5 },
+      { frameKey: 'amapiano_action_1_f03', beats: 0.5, rgbHit: true },
+      { frameKey: 'amapiano_action_1_f04', beats: 0.5 },
+      { frameKey: 'amapiano_action_1_f05', beats: 0.5 },
+      { frameKey: 'amapiano_action_1_f06', beats: 0.5 },
+      { frameKey: 'amapiano_action_1_f05', beats: 0.5 },
+      { frameKey: 'amapiano_action_1_f02', beats: 0.5 },
     ],
   },
   {
@@ -241,12 +249,14 @@ export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
       },
     ],
     steps: [
-      { frameKey: 'house_groove_1_f01', beats: 2 },
-      { frameKey: 'mix_knobs_2', beats: 2 },
-      { frameKey: 'house_groove_1_f03', beats: 2, rgbHit: true },
-      { frameKey: 'drop_build', beats: 2 },
-      { frameKey: 'hype_1', beats: 2 },
-      { frameKey: 'house_groove_1_f06', beats: 2 },
+      { frameKey: 'house_groove_1_f01', beats: 0.5 },
+      { frameKey: 'mix_knobs_2', beats: 0.5 },
+      { frameKey: 'house_groove_1_f03', beats: 0.5, rgbHit: true },
+      { frameKey: 'drop_build', beats: 0.5 },
+      { frameKey: 'hype_1', beats: 0.5 },
+      { frameKey: 'house_groove_1_f06', beats: 0.5 },
+      { frameKey: 'mix_knobs_1', beats: 0.5 },
+      { frameKey: 'hype_2', beats: 0.5 },
     ],
   },
   {
@@ -279,12 +289,14 @@ export const GENRE_ACTION_SEQUENCES: GenreActionSequence[] = [
       },
     ],
     steps: [
-      { frameKey: 'edm_peak_1_f01', beats: 2, rgbHit: true },
-      { frameKey: 'edm_peak_1_f02', beats: 2 },
-      { frameKey: 'edm_peak_1_f03', beats: 2, rgbHit: true },
-      { frameKey: 'edm_peak_1_f04', beats: 2 },
-      { frameKey: 'nye_celebrate', beats: 4, rgbHit: true },
-      { frameKey: 'hype_2', beats: 2 },
+      { frameKey: 'edm_peak_1_f01', beats: 0.5, rgbHit: true },
+      { frameKey: 'edm_peak_1_f02', beats: 0.5 },
+      { frameKey: 'edm_peak_1_f03', beats: 0.5, rgbHit: true },
+      { frameKey: 'edm_peak_1_f04', beats: 0.5 },
+      { frameKey: 'nye_celebrate', beats: 0.75, rgbHit: true },
+      { frameKey: 'hype_2', beats: 0.5 },
+      { frameKey: 'hype_1', beats: 0.5 },
+      { frameKey: 'drop_build', beats: 0.5 },
     ],
   },
 ];
@@ -363,12 +375,12 @@ function sampleSequenceAt(
 ): { frameKey: string; actionId: string; actionLabel: string; rgbHit: boolean } {
   const safeBpm = Math.max(70, Math.min(160, bpm || 120));
   const beatMs = 60000 / safeBpm;
-  const totalBeats = seq.steps.reduce((acc, s) => acc + Math.max(1, s.beats), 0) || 1;
+  const totalBeats = seq.steps.reduce((acc, s) => acc + Math.max(0.25, s.beats), 0) || 1;
   const tBeats = (Math.max(0, elapsedMs) / beatMs) % totalBeats;
 
   let cursor = 0;
   for (const step of seq.steps) {
-    cursor += Math.max(1, step.beats);
+    cursor += Math.max(0.25, step.beats);
     if (tBeats < cursor) {
       return {
         frameKey: step.frameKey,
@@ -415,7 +427,7 @@ export function resolveGenreActionFrame(
   const t = Math.max(0, elapsedMs);
 
   const cycleLengths = pool.map((seq) =>
-    Math.max(1, seq.steps.reduce((acc, s) => acc + Math.max(1, s.beats), 0)) * beatMs,
+    Math.max(1, seq.steps.reduce((acc, s) => acc + Math.max(0.25, s.beats), 0)) * beatMs,
   );
   const totalCycleMs = cycleLengths.reduce((a, b) => a + b, 0) || beatMs * 8;
   let rem = t % totalCycleMs;

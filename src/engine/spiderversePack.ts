@@ -182,43 +182,45 @@ export function resolveClipFrame(clip: DjClipId, elapsedMs: number, bpm = 115): 
 
   switch (clip) {
     case 'IDLE_GROOVE': {
-      const seq = ['idle_groove_1', 'idle_groove_2'];
-      const idx = Math.floor(t / beatMs) % seq.length;
+      const seq = ['idle_groove_1', 'idle_groove_2', 'mix_knobs_1', 'mix_knobs_2'];
+      const idx = Math.floor(t / (beatMs * 0.5)) % seq.length;
       return { frameKey: seq[idx], rgbHit: false };
     }
     case 'CUE_MIX': {
-      if (t < beatMs * 2) return { frameKey: 'cue_headphones', rgbHit: false };
-      const idx = Math.floor((t - beatMs * 2) / beatMs) % 2;
-      return { frameKey: idx === 0 ? 'mix_knobs_1' : 'mix_knobs_2', rgbHit: false };
+      if (t < beatMs * 1.5) return { frameKey: 'cue_headphones', rgbHit: false };
+      const seq = ['mix_knobs_1', 'mix_knobs_2', 'cue_headphones', 'mix_knobs_2'];
+      const idx = Math.floor((t - beatMs * 1.5) / (beatMs * 0.5)) % seq.length;
+      return { frameKey: seq[idx], rgbHit: false };
     }
     case 'SCRATCH_LEFT': {
-      const idx = Math.floor(t / (beatMs * 0.5)) % 2;
+      const idx = Math.floor(t / (beatMs * 0.4)) % 2;
       return { frameKey: idx === 0 ? 'scratch_left_1' : 'scratch_left_2', rgbHit: false };
     }
     case 'SCRATCH_RIGHT': {
-      const idx = Math.floor(t / (beatMs * 0.5)) % 2;
+      const idx = Math.floor(t / (beatMs * 0.4)) % 2;
       return { frameKey: idx === 0 ? 'scratch_right_1' : 'scratch_right_2', rgbHit: false };
     }
     case 'VINYL_SWAP': {
       if (t < 1800) return { frameKey: 'vinyl_hold', rgbHit: false };
       if (t < 2450) return { frameKey: 'drop_build', rgbHit: false };
-      const step = Math.floor((t - 2450) / 360) % 2;
+      const step = Math.floor((t - 2450) / 280) % 2;
       return { frameKey: step === 0 ? 'hype_1' : 'hype_2', rgbHit: t < 3100 };
     }
     case 'DROP_HYPE': {
-      if (t < beatMs * 2) return { frameKey: 'drop_build', rgbHit: false };
-      const idx = Math.floor((t - beatMs * 2) / beatMs) % 2;
-      return { frameKey: idx === 0 ? 'hype_1' : 'hype_2', rgbHit: idx === 0 };
+      if (t < beatMs * 1.2) return { frameKey: 'drop_build', rgbHit: false };
+      const seq = ['hype_1', 'hype_2', 'drop_build', 'hype_1'];
+      const idx = Math.floor((t - beatMs * 1.2) / (beatMs * 0.5)) % seq.length;
+      return { frameKey: seq[idx], rgbHit: idx === 0 };
     }
     case 'NYE_CELEBRATE': {
-      const seq = ['nye_celebrate', 'hype_1', 'hype_2', 'nye_celebrate'];
-      const idx = Math.floor(t / beatMs) % seq.length;
+      const seq = ['nye_celebrate', 'hype_1', 'hype_2', 'nye_celebrate', 'drop_build', 'hype_2'];
+      const idx = Math.floor(t / (beatMs * 0.5)) % seq.length;
       return { frameKey: seq[idx], rgbHit: seq[idx] === 'nye_celebrate' };
     }
     case 'TALK_CYCLE': {
-      // Calm masked-DJ hand-gesture cadence (no rapid syllable flapping)
-      const seq = ['talk_mid', 'talk_open', 'talk_smile_open', 'talk_mid'];
-      const idx = Math.floor(t / 1100) % seq.length;
+      // Calm masked-DJ hand-gesture cadence (smooth flow, zero rapid syllable flapping)
+      const seq = ['talk_mid', 'talk_open', 'talk_smile_open', 'talk_open', 'talk_mid', 'mix_knobs_1'];
+      const idx = Math.floor(t / 420) % seq.length;
       return { frameKey: seq[idx], rgbHit: false };
     }
     case 'SHATTER_REACT': {

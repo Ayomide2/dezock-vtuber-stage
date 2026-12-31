@@ -65,6 +65,7 @@ html.is-stage body {
 .concert-backdrop-wrap {
   position: absolute;
   inset: 0;
+  z-index: 0;
   overflow: hidden;
   pointer-events: none;
 }
@@ -86,6 +87,10 @@ html.is-stage body {
   height: 100%;
   display: block;
   pointer-events: none;
+}
+
+.concert-foreground {
+  z-index: 3;
 }
 
 /* ───────────── Anime Scene-Shatter Transition (10x6 3D Shards) ───────────── */
@@ -179,6 +184,8 @@ html.is-stage body {
 .stage-canvas {
   position: absolute;
   inset: 0;
+  z-index: 2;
+  transform: translateZ(0);
   pointer-events: none;
 }
 
@@ -187,6 +194,7 @@ html.is-stage body {
 .vt-layer {
   position: absolute;
   inset: 0;
+  z-index: 1;
   overflow: hidden;
   pointer-events: none;
 }
@@ -241,6 +249,7 @@ html.is-stage body {
 .spiderverse-halftone {
   position: absolute;
   inset: 0;
+  z-index: 4;
   pointer-events: none;
   background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1px, transparent 1.25px);
   background-size: 9px 9px;
@@ -254,6 +263,7 @@ html.is-stage body {
 .hud {
   position: absolute;
   inset: 0;
+  z-index: 10;
   pointer-events: none;
   font-size: 1cqw;
 }
@@ -882,7 +892,7 @@ html.is-stage body {
   border-radius: 99px;
   padding: 0.7cqw 1.6cqw;
   cursor: pointer;
-  z-index: 5;
+  z-index: 20;
 }
 
 /* ───────────── Broadcast Producer Deck (/control) ───────────── */

@@ -102,6 +102,8 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
     let activeImg: HTMLImageElement | null = null;
     let lastHost: HostId | null = null;
     let lastRgb = false;
+    let lastSwapAt = 0;
+    let swapDir = 1;
     let lastRect: VTuberRect | null = null;
     const rect: VTuberRect = { cx: 0.5, bottom: 0.22, height: 0.8 };
 
@@ -117,11 +119,15 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
       activeImg = null;
     };
 
-    const activateImg = (next: HTMLImageElement | null) => {
+    const activateImg = (next: HTMLImageElement | null, nowMs = performance.now()) => {
       if (next === activeImg) return;
       if (next && !next.complete && activeImg?.complete) return;
       if (activeImg) activeImg.classList.remove('is-active');
       if (next) next.classList.add('is-active');
+      if (activeImg && next) {
+        lastSwapAt = nowMs;
+        swapDir = -swapDir;
+      }
       activeImg = next;
     };
 
@@ -191,7 +197,7 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
         // Brief RGB split on fresh 5× Power Vote shoutouts
         if (shoutoutAt > 0 && wallNow - shoutoutAt < 650) rgbHit = true;
 
-        activateImg(svImgs.current[frameKey] ?? svImgs.current.idle_groove_1 ?? null);
+        activateImg(svImgs.current[frameKey] ?? svImgs.current.idle_groove_1 ?? null, now);
       } else {
         const asset = HOST_ASSETS[host];
         let eff: Expression = 'idle';
@@ -207,7 +213,7 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
         }
         motionIntensity = eff === 'hype' ? 1.85 : L.isSpeaking ? 1.2 : 1;
         const targetKey = `${host}:${asset.synthetic ? 'idle' : eff}`;
-        activateImg(legacyImgs.current[targetKey] ?? null);
+        activateImg(legacyImgs.current[targetKey] ?? null, now);
         let filter = `brightness(${(1 + L.level * 0.06 + L.beat * 0.06).toFixed(3)})`;
         if (asset.synthetic && eff === 'hype') filter += ' saturate(1.25) brightness(1.08)';
         bob.style.filter = filter;
@@ -232,12 +238,14 @@ export function DjVtuberLayer({ state, getLevels, getStage }: Props) {
         lastRect = { ...r };
       }
 
-      // ── Volume-preserving beat-synced squash-and-stretch + parabolic head-bob ──
+      // ── Volume-preserving beat-synced squash-and-stretch + parabolic head-bob + pose-swap settle ──
+      const swapAge = Math.max(0, now - lastSwapAt);
+      const swapPulse = swapAge < 160 ? Math.exp(-swapAge / 58) : 0;
       const beat = L.beat * motionIntensity;
-      const arcX = Math.sin(tStep * 1.45) * (3.5 + L.mid * 4.5 * motionIntensity);
-      const bobY = -beat * 12 - L.bass * 6 * motionIntensity - Math.abs(Math.cos(tStep * 1.45)) * 3 + Math.sin(tStep * 1.7) * 2;
-      const rot = Math.sin(tStep * 1.45) * (0.7 + L.mid * 0.55 * motionIntensity);
-      const squashY = 1 + Math.sin(tStep * 1.6) * 0.008 + beat * 0.022 + L.voice * 0.008;
+      const arcX = Math.sin(tStep * 1.65) * (4.5 + L.mid * 4.5 * motionIntensity) + swapPulse * 2.5 * swapDir;
+      const bobY = -beat * 12 - L.bass * 6 * motionIntensity - Math.abs(Math.cos(tStep * 1.65)) * 4 + Math.sin(tStep * 2.1) * 2.2 - swapPulse * 5.5;
+      const rot = Math.sin(tStep * 1.65) * (0.9 + L.mid * 0.55 * motionIntensity) + swapPulse * 0.65 * swapDir;
+      const squashY = 1 + Math.sin(tStep * 1.8) * 0.01 + beat * 0.022 + L.voice * 0.008 + swapPulse * 0.018;
       const squashX = 1 / Math.sqrt(squashY);
       if (host === 'team_blue_girl') {
         bob.style.filter = `brightness(${(1 + L.level * 0.04 + beat * 0.05).toFixed(3)})`;

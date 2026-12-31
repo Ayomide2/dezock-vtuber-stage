@@ -1,0 +1,75 @@
+{
+  "repo": "Ayomide2/dezock-vtuber-stage",
+  "version": "1.0.0",
+  "companionRepo": "Ayomide2/1m1stories-web",
+  "hosting": "Cloudflare Pages (dezock-vtuber-stage.pages.dev)",
+  "twitchHandle": "dezo_ck_",
+  "routes": [
+    { "path": "/", "component": "src/pages/StagePage.tsx", "queryFlags": ["obs=1", "autoplay=1", "demo=1", "venue=<id>", "local=1"] },
+    { "path": "/control", "hash": "#control", "component": "src/pages/ControlDeckPage.tsx" },
+    { "path": "/playlist", "hash": "#playlist", "component": "src/pages/PlaylistFlowchartPage.tsx" }
+  ],
+  "components": [
+    "src/components/ConcertEnvironmentLayer.tsx",
+    "src/components/DjVtuberLayer.tsx",
+    "src/components/SceneShatterOverlay.tsx",
+    "src/components/StageHud.tsx"
+  ],
+  "engines": [
+    "src/engine/AudioVoiceEngine.ts",
+    "src/engine/StageController.ts",
+    "src/engine/TurntableStage3D.ts",
+    "src/engine/genreActions.ts",
+    "src/engine/hostScripts.ts",
+    "src/engine/liveApi.ts",
+    "src/engine/nyeScript.ts",
+    "src/engine/spiderversePack.ts",
+    "src/engine/stageStore.ts",
+    "src/engine/types.ts"
+  ],
+  "bot": {
+    "entry": "bot/twitch-bot.mjs",
+    "runtime": "Node 22 (zero-dependency WebSocket IRCv3)",
+    "channel": "dezo_ck_"
+  },
+  "assets": {
+    "staticMaskBasePack": "public/assets/packs/team_blue_kitsune_dj_spiderverse",
+    "staticMaskGenrePack": "public/assets/packs/kitsune_mina_genre",
+    "legacyExcludedPack": "public/assets/packs/team_blue_girl_spiderverse",
+    "venues": ["split_flap_terminal", "concert_stage", "midnight_rooftop"],
+    "playlistData": ["public/tracks/playlist.json", "public/tracks/playlist_flowchart.json"]
+  },
+  "zIndexLayers": {
+    "concert-backdrop-wrap": 0,
+    "vt-layer": 1,
+    "stage-canvas": 2,
+    "concert-foreground": 3,
+    "spiderverse-halftone": 4,
+    "hud": 10,
+    "audio-gate": 20,
+    "shatter-root": 40
+  },
+  "cameraPresets": ["booth_wide", "turntable_macro", "host_closeup"],
+  "crossRepoContracts": [
+    { "endpoint": "/api/live-stage/dezock", "method": "GET", "auth": "credentialed CORS", "purpose": "Poll activePoll, hostMessage, currentTrack, venue, webVoteWeight" },
+    { "endpoint": "/api/live-stage/dezock", "method": "POST", "auth": "cookie or Bearer token", "purpose": "update_stage, twitch_vote, publish_song_battle" },
+    { "endpoint": "/api/live-stage/tts", "method": "POST", "auth": "cookie or Bearer token", "purpose": "Fish Audio Jen TTS audio/mpeg stream" },
+    { "endpoint": "/api/live-stage/r2", "method": "GET/POST", "auth": "founder-only", "purpose": "R2 stage audio vault under dezock-stage/" }
+  ],
+  "routingFiles": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "STAGE_ARCHITECTURE.md",
+    "STAGE_STRUCTURE_GRAPH.json",
+    ".agents/rules/architecture-routing.md"
+  ],
+  "invariants": [
+    "static_porcelain_kitsune_mask_only",
+    "no_idle_blink_in_genre_steps",
+    "no_unmasked_team_blue_girl_frames_wired",
+    "sub_beat_genre_cadence_enabled",
+    "explicit_stage_z_index_stacking",
+    "webgl_context_loss_recovery",
+    "single_active_vtuber_frame"
+  ]
+}
